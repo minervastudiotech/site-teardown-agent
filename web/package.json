@@ -1,0 +1,11 @@
+{
+  "name": "site-teardown-web",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev public --port 8788 --ip 0.0.0.0",
+    "deploy": "wrangler pages deploy public --project-name site-teardown-agent"
+  },
+  "devDependencies": {
+    "wrangler": "^4.54.0"
+  }
+}

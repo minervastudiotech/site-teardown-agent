@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: site-teardown-agent
+    runtime: docker
+    dockerfilePath: ./fetch-agent/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    plan: starter
+    envVars:
+      - key: AGENT_MAILBOX
+        value: "true"
+      - key: AGENT_SLA_SECONDS
+        value: "15"
+      - key: LLM_TIMEOUT_SECONDS
+        value: "12"
+      - key: AUDIT_TRANSPORT
+        value: auto
+      - key: AGENT_NAME
+        value: site-teardown
+      - key: AGENT_SEED
+        sync: false
+      - key: LUXOR_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_BASE_URL
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: NEBIUS_MODEL_ID
+        sync: false
+      - key: MS_PROJECT_ID
+        sync: false
+      - key: MS_INGEST_KEY
+        sync: false

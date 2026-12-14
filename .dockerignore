@@ -1,0 +1,11 @@
+.git
+**/.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/.wrangler
+.env
+**/.env
+!.env.example
+*.pyc
+.DS_Store

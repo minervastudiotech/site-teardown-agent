@@ -1,0 +1,558 @@
+import {
+  BOTS,
+  type AuditReport,
+  type CategoryId,
+  type CategoryScore,
+  type Fix,
+  type Grade,
+  type PublicFacts,
+} from "./types.ts";
+
+const KNOWN_TYPES = new Set([
+  "WebSite",
+  "Organization",
+  "Article",
+  "NewsArticle",
+  "BlogPosting",
+  "Product",
+  "FAQPage",
+  "LocalBusiness",
+  "Person",
+  "SoftwareApplication",
+]);
+
+export function letterGrade(score: number): Grade {
+  if (score >= 90) return "A";
+  if (score >= 80) return "B";
+  if (score >= 70) return "C";
+  if (score >= 60) return "D";
+  return "F";
+}
+
+export function categoryWeight(id: CategoryId): number {
+  switch (id) {
+    case "speed":
+      return 20;
+    case "metadata":
+      return 15;
+    case "structured":
+      return 15;
+    case "discovery":
+      return 15;
+    case "ai":
+      return 25;
+    case "mobile":
+      return 10;
+    default: {
+      const unexpected: never = id;
+      return unexpected;
+    }
+  }
+}
+
+export function categoryLabel(id: CategoryId): string {
+  switch (id) {
+    case "speed":
+      return "Speed";
+    case "metadata":
+      return "Metadata";
+    case "structured":
+      return "Structured data";
+    case "discovery":
+      return "Discovery";
+    case "ai":
+      return "AI crawlability";
+    case "mobile":
+      return "Mobile";
+    default: {
+      const unexpected: never = id;
+      return unexpected;
+    }
+  }
+}
+
+export function emptyFacts(error?: string): PublicFacts {
+  const bots = {} as PublicFacts["bots"];
+  for (const bot of BOTS) bots[bot] = "unknown";
+  return {
+    ttfbMs: null,
+    loadMs: null,
+    htmlBytes: 0,
+    pageWeightBytes: 0,
+    requestCount: 0,
+    assetsDiscovered: 0,
+    assetsSized: 0,
+    status: null,
+    title: null,
+    metaDescription: null,
+    ogTitle: null,
+    ogDescription: null,
+    ogImage: null,
+    jsonLdTypes: [],
+    jsonLdValid: 0,
+    jsonLdInvalid: 0,
+    robotsStatus: null,
+    sitemapStatus: null,
+    llmsStatus: null,
+    bots,
+    visibleTextChars: 0,
+    scriptChars: 0,
+    h1: null,
+    excerpt: "",
+    viewport: null,
+    telLinks: 0,
+    tinyFontPx: null,
+    hasTapTargetHint: false,
+    fetchError: error,
+  };
+}
+
+export function scoreFacts(facts: PublicFacts, finalUrl: string): Pick<
+  AuditReport,
+  "score" | "grade" | "verdict" | "categories" | "fixes"
+> {
+  const categories = buildCategories(facts);
+  const weightSum = categories.reduce((sum, category) => sum + category.score * categoryWeight(category.id), 0);
+  const score = Math.round(weightSum / 100);
+  return {
+    score,
+    grade: letterGrade(score),
+    verdict: buildVerdict(score, facts, finalUrl),
+    categories,
+    fixes: buildFixes(facts, finalUrl),
+  };
+}
+
+function buildCategories(facts: PublicFacts): CategoryScore[] {
+  const rows: Array<{ id: CategoryId; score: number; evidence: string }> = facts.fetchError
+    ? [
+        { id: "speed", score: 0, evidence: `No timing sample. ${clip(facts.fetchError)}` },
+        { id: "metadata", score: 0, evidence: "Document did not load, so title and meta were not read." },
+        { id: "structured", score: 0, evidence: "Document did not load, so JSON-LD was not read." },
+        { id: "discovery", score: 0, evidence: "robots.txt and sitemap were not checked." },
+        { id: "ai", score: 0, evidence: "Crawl rules and server-rendered text were not checked." },
+        { id: "mobile", score: 0, evidence: "Viewport and tap hints were not checked." },
+      ]
+    : [
+        { id: "speed", score: speedScore(facts), evidence: speedEvidence(facts) },
+        { id: "metadata", score: metadataScore(facts), evidence: metadataEvidence(facts) },
+        { id: "structured", score: structuredScore(facts), evidence: structuredEvidence(facts) },
+        { id: "discovery", score: discoveryScore(facts), evidence: discoveryEvidence(facts) },
+        { id: "ai", score: aiScore(facts), evidence: aiEvidence(facts) },
+        { id: "mobile", score: mobileScore(facts), evidence: mobileEvidence(facts) },
+      ];
+  return rows.map((row) => ({
+    id: row.id,
+    label: categoryLabel(row.id),
+    score: row.score,
+    grade: letterGrade(row.score),
+    evidence: clip(row.evidence, 220),
+  }));
+}
+
+function speedScore(facts: PublicFacts): number {
+  const ttfb = band(facts.ttfbMs, [
+    [200, 100],
+    [500, 82],
+    [1000, 58],
+    [2000, 32],
+  ]);
+  const load = band(facts.loadMs, [
+    [800, 100],
+    [1500, 80],
+    [3000, 55],
+    [5000, 28],
+  ]);
+  const weight = band(facts.pageWeightBytes, [
+    [100_000, 100],
+    [500_000, 82],
+    [1_500_000, 55],
+    [3_000_000, 30],
+  ]);
+  const requests = band(facts.requestCount, [
+    [10, 100],
+    [25, 78],
+    [50, 48],
+  ]);
+  return Math.round((ttfb + load + weight + requests) / 4);
+}
+
+function metadataScore(facts: PublicFacts): number {
+  const title = facts.title ? (facts.title.length >= 10 && facts.title.length <= 70 ? 100 : 55) : 0;
+  const description = facts.metaDescription
+    ? facts.metaDescription.length >= 40 && facts.metaDescription.length <= 180
+      ? 100
+      : 60
+    : 0;
+  const og = facts.ogTitle && facts.ogDescription ? 100 : facts.ogTitle || facts.ogDescription ? 45 : 0;
+  const image = facts.ogImage ? 100 : 0;
+  return Math.round(title * 0.35 + description * 0.35 + og * 0.2 + image * 0.1);
+}
+
+function structuredScore(facts: PublicFacts): number {
+  if (facts.jsonLdValid === 0 && facts.jsonLdInvalid === 0) return 0;
+  if (facts.jsonLdValid === 0) return 25;
+  const known = facts.jsonLdTypes.some((type) => KNOWN_TYPES.has(type));
+  return known ? 100 : 70;
+}
+
+function discoveryScore(facts: PublicFacts): number {
+  let robots = 8;
+  if (facts.robotsStatus === 200) robots = 55;
+  else if (facts.robotsStatus === 404 || facts.robotsStatus === 410) robots = 22;
+  const starBlocked = BOTS.every((bot) => facts.bots[bot] === "blocked");
+  if (facts.robotsStatus === 200 && starBlocked) robots = 12;
+  const sitemap = facts.sitemapStatus === 200 ? 45 : 0;
+  return Math.min(100, robots + sitemap);
+}
+
+function aiScore(facts: PublicFacts): number {
+  let bots = 0;
+  for (const bot of BOTS) {
+    const access = facts.bots[bot];
+    if (access === "allowed") bots += 15;
+    else if (access === "unknown") bots += 8;
+  }
+  const llms = facts.llmsStatus === 200 ? 20 : 0;
+  let text = 0;
+  if (facts.visibleTextChars >= 400) text = 20;
+  else if (facts.visibleTextChars >= 120) text = 12;
+  else if (facts.visibleTextChars >= 40) text = 6;
+  if (facts.scriptChars > facts.visibleTextChars * 8 && facts.visibleTextChars < 120) {
+    text = Math.min(text, 4);
+  }
+  return Math.min(100, bots + llms + text);
+}
+
+function mobileScore(facts: PublicFacts): number {
+  const viewport = facts.viewport
+    ? /width\s*=\s*device-width/i.test(facts.viewport)
+      ? 60
+      : 30
+    : 0;
+  const tel = facts.telLinks > 0 ? 15 : 8;
+  const font = facts.tinyFontPx === null ? 15 : 5;
+  const tap = facts.hasTapTargetHint ? 10 : 4;
+  return viewport + tel + font + tap;
+}
+
+function speedEvidence(facts: PublicFacts): string {
+  const ttfb = facts.ttfbMs === null ? "TTFB n/a" : `TTFB ${facts.ttfbMs} ms`;
+  const load = facts.loadMs === null ? "load n/a" : `load ${facts.loadMs} ms`;
+  const sized =
+    facts.assetsDiscovered > facts.assetsSized
+      ? `${formatBytes(facts.pageWeightBytes)} sized of ${facts.assetsDiscovered} assets`
+      : formatBytes(facts.pageWeightBytes);
+  return `${ttfb}, ${load}, ${sized}, ${facts.requestCount} requests.`;
+}
+
+function metadataEvidence(facts: PublicFacts): string {
+  const title = facts.title ? `title “${clip(facts.title, 60)}”` : "title missing";
+  const description = facts.metaDescription ? "meta description present" : "meta description missing";
+  const og = [facts.ogTitle ? "og:title" : "", facts.ogDescription ? "og:description" : "", facts.ogImage ? "og:image" : ""]
+    .filter(Boolean)
+    .join(", ");
+  return `${title}; ${description}; ${og || "no Open Graph tags"}.`;
+}
+
+function structuredEvidence(facts: PublicFacts): string {
+  if (facts.jsonLdValid === 0 && facts.jsonLdInvalid === 0) return "No JSON-LD blocks.";
+  if (facts.jsonLdValid === 0) return `${facts.jsonLdInvalid} JSON-LD block(s) failed to parse.`;
+  const types = facts.jsonLdTypes.length ? facts.jsonLdTypes.join(", ") : "no @type";
+  const broken = facts.jsonLdInvalid ? `, ${facts.jsonLdInvalid} invalid` : "";
+  return `${facts.jsonLdValid} valid JSON-LD block(s): ${types}${broken}.`;
+}
+
+function discoveryEvidence(facts: PublicFacts): string {
+  const robots =
+    facts.robotsStatus === null
+      ? "robots.txt not checked"
+      : `robots.txt ${facts.robotsStatus}`;
+  const sitemap =
+    facts.sitemapStatus === null ? "sitemap not checked" : `sitemap ${facts.sitemapStatus}`;
+  return `${robots}; ${sitemap}.`;
+}
+
+function aiEvidence(facts: PublicFacts): string {
+  const blocked = BOTS.filter((bot) => facts.bots[bot] === "blocked");
+  const unknown = BOTS.filter((bot) => facts.bots[bot] === "unknown");
+  let bots = "GPTBot, ClaudeBot, PerplexityBot, and Google-Extended are allowed";
+  if (blocked.length) bots = `${blocked.join(", ")} blocked`;
+  else if (unknown.length === BOTS.length) bots = "bot rules unknown";
+  else if (unknown.length) bots = `${unknown.join(", ")} unknown; the rest are allowed`;
+  const llms = facts.llmsStatus === 200 ? "llms.txt present" : "llms.txt missing";
+  const jsOnly =
+    facts.scriptChars > facts.visibleTextChars * 8 && facts.visibleTextChars < 120
+      ? "mostly script"
+      : `${facts.visibleTextChars} chars of server-rendered text`;
+  const h1 = facts.h1 ? `h1 “${clip(facts.h1, 40)}”` : "no h1";
+  return `${bots}; ${llms}; ${jsOnly}; ${h1}.`;
+}
+
+function mobileEvidence(facts: PublicFacts): string {
+  const viewport = facts.viewport
+    ? /width\s*=\s*device-width/i.test(facts.viewport)
+      ? "viewport sets device-width"
+      : "viewport present without device-width"
+    : "viewport meta missing";
+  const tel = facts.telLinks > 0 ? `${facts.telLinks} tel: link(s)` : "no tel: links";
+  const font = facts.tinyFontPx === null ? "no sub-12px font-size" : `font-size ${facts.tinyFontPx}px`;
+  const tap = facts.hasTapTargetHint ? "44px-style tap hint found" : "no 44px tap-target hint";
+  return `${viewport}; ${tel}; ${font}; ${tap}.`;
+}
+
+function buildVerdict(score: number, facts: PublicFacts, finalUrl: string): string {
+  const host = hostOf(finalUrl);
+  if (facts.fetchError) {
+    return `${score}/100. ${host} did not load: ${clip(facts.fetchError, 140)}`;
+  }
+  const problems: string[] = [];
+  if (!facts.metaDescription) problems.push("no meta description");
+  if (facts.jsonLdValid === 0) problems.push("no valid JSON-LD");
+  if (facts.visibleTextChars < 80) problems.push("almost no server-rendered text");
+  if (BOTS.some((bot) => facts.bots[bot] === "blocked")) problems.push("an AI crawler is blocked");
+  if (!facts.viewport) problems.push("no viewport meta");
+  if (facts.llmsStatus !== 200) problems.push("no llms.txt");
+  if ((facts.ttfbMs ?? 0) > 1000) problems.push(`TTFB ${facts.ttfbMs} ms`);
+  if (problems.length === 0) {
+    return `${score}/100. ${host} covers the measured basics. The snippets below tighten what is still thin.`;
+  }
+  return `${score}/100. ${host}: ${problems.slice(0, 3).join(", ")}.`;
+}
+
+function buildFixes(facts: PublicFacts, finalUrl: string): Fix[] {
+  const url = safeUrl(finalUrl);
+  const origin = url.origin;
+  const name = siteName(facts, url);
+  const description = clipPlain(
+    facts.metaDescription || facts.excerpt || `${name}. Say what this page is and who it is for.`,
+    160,
+  );
+  const candidates: Fix[] = [];
+  const head = headFix(facts, url, name, description);
+  if (head) candidates.push(head);
+  candidates.push(jsonLdFix(facts, url, name, description));
+  candidates.push(robotsFix(facts, origin));
+  if (facts.llmsStatus !== 200) candidates.push(llmsFix(url, name, description, facts.excerpt, false));
+  if (!facts.fetchError && facts.visibleTextChars < 120) candidates.push(answerFix(name, facts));
+  candidates.sort((a, b) => severity(b.id) - severity(a.id) || a.id.localeCompare(b.id));
+  const picked: Fix[] = [];
+  const seen = new Set<string>();
+  for (const fix of candidates) {
+    if (seen.has(fix.id)) continue;
+    seen.add(fix.id);
+    picked.push(fix);
+    if (picked.length === 3) break;
+  }
+  if (picked.length < 3 && !seen.has("faq")) picked.push(faqFix(name, description));
+  if (picked.length < 3 && !seen.has("llms")) {
+    picked.push(llmsFix(url, name, description, facts.excerpt, facts.llmsStatus === 200));
+  }
+  if (picked.length < 3 && !seen.has("robots")) picked.push(robotsFix(facts, origin));
+  return picked.slice(0, 3);
+}
+
+function severity(id: string): number {
+  switch (id) {
+    case "robots-blocked":
+      return 96;
+    case "answer":
+      return 86;
+    case "jsonld":
+      return 80;
+    case "head":
+      return 74;
+    case "robots":
+      return 64;
+    case "llms":
+      return 57;
+    case "robots-explicit":
+      return 30;
+    case "faq":
+      return 24;
+    default:
+      return 10;
+  }
+}
+
+function headFix(facts: PublicFacts, url: URL, name: string, description: string): Fix | null {
+  const lines: string[] = [];
+  if (!facts.title) lines.push(`<title>${esc(name)}</title>`);
+  else lines.push(`<title>${esc(facts.title)}</title>`);
+  if (!facts.metaDescription) lines.push(`<meta name="description" content="${escAttr(description)}">`);
+  if (!facts.ogTitle || !facts.ogDescription) {
+    lines.push(`<meta property="og:title" content="${escAttr(facts.ogTitle || facts.title || name)}">`);
+    lines.push(`<meta property="og:description" content="${escAttr(description)}">`);
+    lines.push(`<meta property="og:url" content="${escAttr(url.href)}">`);
+    lines.push(`<meta property="og:type" content="website">`);
+  }
+  if (!facts.ogImage) {
+    lines.push(`<meta property="og:image" content="${escAttr(`${url.origin}/REPLACE-with-a-1200x630-image.png`)}">`);
+  }
+  if (!facts.viewport) lines.push(`<meta name="viewport" content="width=device-width, initial-scale=1">`);
+  const missing =
+    !facts.title || !facts.metaDescription || !facts.ogTitle || !facts.ogDescription || !facts.ogImage || !facts.viewport;
+  if (!missing && !facts.fetchError) return null;
+  return {
+    id: "head",
+    title: "Paste the missing title, description, and social tags",
+    language: "html",
+    code: lines.join("\n"),
+  };
+}
+
+function jsonLdFix(facts: PublicFacts, url: URL, name: string, description: string): Fix {
+  const hasKnown = facts.jsonLdTypes.some((type) => KNOWN_TYPES.has(type));
+  if (hasKnown && facts.jsonLdValid > 0) {
+    return faqFix(name, description);
+  }
+  const payload = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name,
+    url: url.origin + "/",
+    description,
+  };
+  return {
+    id: "jsonld",
+    title: "Add WebSite JSON-LD this crawler can parse",
+    language: "html",
+    code: `<script type="application/ld+json">\n${JSON.stringify(payload, null, 2).replace(/</g, "\\u003c")}\n</script>`,
+  };
+}
+
+function faqFix(name: string, description: string): Fix {
+  const payload = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: `What is ${name}?`,
+        acceptedAnswer: { "@type": "Answer", text: description },
+      },
+    ],
+  };
+  return {
+    id: "faq",
+    title: "Add one FAQ answer an engine can cite",
+    language: "html",
+    code: `<script type="application/ld+json">\n${JSON.stringify(payload, null, 2).replace(/</g, "\\u003c")}\n</script>`,
+  };
+}
+
+function robotsFix(facts: PublicFacts, origin: string): Fix {
+  const blocked = BOTS.filter((bot) => facts.bots[bot] === "blocked");
+  const id = blocked.length ? "robots-blocked" : facts.robotsStatus === 200 ? "robots-explicit" : "robots";
+  const title = blocked.length
+    ? `Allow ${blocked.join(", ")} in robots.txt`
+    : facts.robotsStatus === 200
+      ? "Name the AI crawlers explicitly in robots.txt"
+      : "Publish robots.txt with explicit AI crawler rules";
+  const lines = ["User-agent: *", "Allow: /", ""];
+  for (const bot of BOTS) {
+    lines.push(`User-agent: ${bot}`, "Allow: /", "");
+  }
+  lines.push(`Sitemap: ${origin}/sitemap.xml`);
+  return { id, title, language: "robots", code: lines.join("\n") };
+}
+
+function llmsFix(url: URL, name: string, description: string, excerpt: string, exists: boolean): Fix {
+  const line = excerpt || description;
+  return {
+    id: "llms",
+    title: exists
+      ? "Refresh /llms.txt so the cite line matches this page"
+      : "Add /llms.txt so answer engines know what to cite",
+    language: "txt",
+    code: `# ${name}\n\n> ${description}\n\n## Pages\n\n- [${name}](${url.href}): ${line}\n`,
+  };
+}
+
+function answerFix(name: string, facts: PublicFacts): Fix {
+  const heading = facts.h1 || facts.title || name;
+  const paragraph =
+    facts.excerpt ||
+    `${name} should state, in server-rendered HTML, what it is, who it is for, and the fact an answer engine should cite.`;
+  return {
+    id: "answer",
+    title: "Put the answer in server-rendered HTML",
+    language: "html",
+    code: `<main>\n  <h1>${esc(heading)}</h1>\n  <p>${esc(paragraph)}</p>\n</main>`,
+  };
+}
+
+function siteName(facts: PublicFacts, url: URL): string {
+  return clip(facts.h1 || facts.title || url.hostname.replace(/^www\./, ""), 80);
+}
+
+function hostOf(raw: string): string {
+  try {
+    return new URL(raw).host;
+  } catch {
+    return raw.slice(0, 80);
+  }
+}
+
+function safeUrl(raw: string): URL {
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("https://example.invalid/");
+  }
+}
+
+function band(value: number | null, steps: Array<[number, number]>): number {
+  if (value === null) return 0;
+  for (const [limit, score] of steps) {
+    if (value <= limit) return score;
+  }
+  return 12;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function clipPlain(value: string, max = 160): string {
+  const clean = value.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return (space > 40 ? cut.slice(0, space) : cut).trim();
+}
+
+function clip(value: string, max = 180): string {
+  const clean = value.replace(/\s+/g, " ").trim();
+  return clean.length <= max ? clean : `${clean.slice(0, max - 1)}…`;
+}
+
+function esc(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function escAttr(value: string): string {
+  return esc(value).replace(/"/g, "&quot;");
+}
+
+export function blockedReport(requestedUrl: string, reason: string, started: number): AuditReport {
+  const facts = emptyFacts(reason);
+  return {
+    ok: false,
+    partial: false,
+    transport: "direct",
+    requestedUrl,
+    finalUrl: requestedUrl,
+    score: 0,
+    grade: "F",
+    verdict: reason,
+    categories: [],
+    fixes: [],
+    notes: [reason],
+    durationMs: Date.now() - started,
+    model: "deterministic",
+    facts,
+  };
+}

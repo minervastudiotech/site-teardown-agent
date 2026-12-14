@@ -1,0 +1,9 @@
+name = "site-teardown-agent"
+compatibility_date = "2026-12-14"
+pages_build_output_dir = "public"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

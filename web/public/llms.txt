@@ -1,0 +1,11 @@
+# Site Teardown
+
+> Drop a public URL. Get a blunt score from 0 to 100, six category grades, and three copy-paste fixes in under fifteen seconds.
+
+## Pages
+
+- [Site Teardown](https://site-teardown-agent.pages.dev/): audits page speed, metadata, JSON-LD, robots.txt, sitemap.xml, AI crawler rules, llms.txt, server-rendered text, and mobile basics.
+
+## Chat
+
+Ask the Fetch.ai agent: Tear down https://example.com
