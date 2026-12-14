@@ -1,0 +1,80 @@
+export const BOTS = ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"] as const;
+
+export type BotName = (typeof BOTS)[number];
+export type BotAccess = "allowed" | "blocked" | "unknown";
+export type Grade = "A" | "B" | "C" | "D" | "F";
+export type CategoryId = "speed" | "metadata" | "structured" | "discovery" | "ai" | "mobile";
+export type FixLanguage = "html" | "robots" | "txt";
+export type Transport = "direct" | "luxor";
+
+export interface PublicFacts {
+  ttfbMs: number | null;
+  loadMs: number | null;
+  htmlBytes: number;
+  pageWeightBytes: number;
+  requestCount: number;
+  assetsDiscovered: number;
+  assetsSized: number;
+  status: number | null;
+  title: string | null;
+  metaDescription: string | null;
+  ogTitle: string | null;
+  ogDescription: string | null;
+  ogImage: string | null;
+  jsonLdTypes: string[];
+  jsonLdValid: number;
+  jsonLdInvalid: number;
+  robotsStatus: number | null;
+  sitemapStatus: number | null;
+  llmsStatus: number | null;
+  bots: Record<BotName, BotAccess>;
+  visibleTextChars: number;
+  scriptChars: number;
+  h1: string | null;
+  excerpt: string;
+  viewport: string | null;
+  telLinks: number;
+  tinyFontPx: number | null;
+  hasTapTargetHint: boolean;
+  fetchError?: string;
+}
+
+export interface CategoryScore {
+  id: CategoryId;
+  label: string;
+  score: number;
+  grade: Grade;
+  evidence: string;
+}
+
+export interface Fix {
+  id: string;
+  title: string;
+  language: FixLanguage;
+  code: string;
+}
+
+export interface AuditReport {
+  ok: boolean;
+  partial: boolean;
+  transport: Transport;
+  requestedUrl: string;
+  finalUrl: string;
+  score: number;
+  grade: Grade;
+  verdict: string;
+  categories: CategoryScore[];
+  fixes: Fix[];
+  notes: string[];
+  durationMs: number;
+  model: string;
+  sandboxSessionId?: string;
+  facts: PublicFacts;
+}
+
+export interface AuditOptions {
+  budgetMs?: number;
+  allowPrivate?: boolean;
+  signal?: AbortSignal;
+  onStage?: (label: string) => void;
+}

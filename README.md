@@ -1,2 +1,146 @@
-# site-teardown-agent
-Site Teardown Agent: drop a URL, get a blunt 15s scorecard and 3 copy-paste fixes. Merry Shipmas 2026 (Fetch.ai + Luxor).
+# Site Teardown
+
+Drop a public URL. In under 15 seconds you get a blunt score from 0 to 100, six category grades with one line of evidence each, and three copy-paste fixes (HTML, robots.txt, or JSON-LD) written for that page.
+
+Merry Shipmas 2026. Main challenge: Fetch.ai (get the agent hired). Power-up: Luxor Agent Cloud (give the agent a computer). Submissions close Sat 19 Dec 23:59 PT.
+
+## What it measures
+
+- Speed: time to headers, time to finish the HTML, page weight, and how many subresources the HTML points at
+- Metadata: title, meta description, Open Graph tags
+- Structured data: JSON-LD blocks and their `@type`s
+- Discovery: `robots.txt` and `sitemap.xml`
+- AI crawlability: robots rules for GPTBot, ClaudeBot, PerplexityBot, and Google-Extended; `llms.txt`; server-rendered text versus script-heavy pages; an h1 or other entity cue
+- Mobile basics: viewport meta, `tel:` links, sub-12px font-size, and a 44px-style tap-target hint in CSS
+
+An OpenAI-compatible LLM may rewrite the verdict and the three snippets from those measurements. If it is slow, missing, or returns something that does not match the measured score, the deterministic scorecard is what you get.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  person[Person] --> pages[Cloudflare Pages]
+  person --> asi[ASI:One]
+  pages --> fn[Pages Function]
+  asi --> agent[Fetch.ai uAgent]
+  fn --> edge[Edge audit]
+  agent --> cli[Node audit CLI]
+  cli -->|AUDIT_TRANSPORT=luxor or auto with key| luxor[Luxor sandbox]
+  cli -->|no key or AUDIT_TRANSPORT=direct| direct[Direct fetch]
+  edge --> direct
+  luxor --> site[Live site]
+  direct --> site
+  cli --> llm[OpenAI-compatible LLM]
+  edge --> llm
+```
+
+The shared core is `engine/`. The Pages function imports `engine/src/run-edge.ts`. The Fetch.ai agent shells out to `engine/src/cli.ts`. Both grade the same way.
+
+Luxor path: `@luxorai/sandbox` creates a session, writes the audit sources into `/home/tenki/teardown`, and runs `node guest.ts <url>` inside the VM. The guest fetches the live page. The host never puts `LUXOR_API_KEY` in the guest environment and never logs the key. Session ids for real runs go in [PROOF.md](./PROOF.md).
+
+`AUDIT_TRANSPORT`:
+
+| Value | Behavior |
+| --- | --- |
+| `auto` (default) | Luxor when `LUXOR_API_KEY` starts with `lx_` or `tk_`. Otherwise direct fetch. If the sandbox misses the time budget, direct fetch runs with the time left. |
+| `direct` | Always fetch from this process. |
+| `luxor` | Sandbox only. A failed sandbox returns a partial scorecard instead of fetching here. |
+
+Cloudflare Workers cannot open the SDK's Node HTTP/2 data plane. The Pages function therefore runs the same measurement with direct fetch, and says so in the notes when a Luxor key is present. The agent and `node engine/src/cli.ts` are the path that actually enters a sandbox.
+
+## How the tracks are met
+
+Fetch.ai
+
+- Chat Protocol in `fetch-agent/agent.py`, with an immediate `ChatAcknowledgement` on every `ChatMessage`
+- A URL in the chat runs the live audit and returns the scorecard plus three fixes inside the 15 second SLA, or a timeout fallback
+- Mailbox mode (`AGENT_MAILBOX=true`) for ASI:One
+- `register_stub.py` prints the Agentverse address. `AGENT_SEED` is read from the environment only and is never generated or committed
+- Telemetry via `fetch_users_ping.py` (hashed sender, `MS_PROJECT_ID` / `MS_INGEST_KEY`)
+- The site links to `https://asi1.ai/ai/<handle>` (`asiHandle` in `web/public/config.js`, placeholder `your-handle` until you claim it)
+
+Luxor Agent Cloud
+
+- `@luxorai/sandbox` in `engine/src/luxor.ts` performs the real fetch and audit inside the sandbox
+- Direct fetch is the fallback behind `AUDIT_TRANSPORT`
+- [PROOF.md](./PROOF.md) is where a keyed run records the session id
+
+## Local run
+
+```bash
+cd engine && npm install && npm test && npm run typecheck
+cd ../fetch-agent
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python3 test_smoke.py
+python3 register_stub.py
+python3 agent.py --local-test "Tear down https://example.com"
+```
+
+Web UI (Pages Function, no login):
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Open `http://127.0.0.1:8788`. Audits of public sites return through `/api/audit`.
+
+Gemini, when you have a key:
+
+```bash
+export OPENAI_API_KEY=...
+export OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+export OPENAI_MODEL=gemini-3.5-flash-lite
+```
+
+## Deploy
+
+Cloudflare Pages, from `web/`:
+
+```bash
+npx wrangler pages deploy public --project-name site-teardown-agent
+npx wrangler pages secret put OPENAI_API_KEY --project-name site-teardown-agent
+npx wrangler pages secret put LUXOR_API_KEY --project-name site-teardown-agent
+```
+
+Optional secrets, names only: `OPENAI_BASE_URL`, `OPENAI_MODEL`, `NEBIUS_API_KEY`, `NEBIUS_BASE_URL`, `NEBIUS_MODEL_ID`, `AUDIT_TRANSPORT`. Do not set `AUDIT_ALLOW_PRIVATE` in production.
+
+After the first deploy, save `https://site-teardown-agent.pages.dev` on `app.merryshipmas.com/ms/build` and use Connect your app. The counter in the page head is:
+
+```html
+<script defer src="https://app.merryshipmas.com/u.js" data-project="site-teardown-agent"></script>
+```
+
+`projectSlug` in `web/public/config.js` must stay equal to `data-project`. `/u.js` only counts visitors on the production origin saved in the app, not on localhost.
+
+If the Pages hostname differs, update `publicOrigin` in `web/public/config.js` and the absolute URLs in `web/public/robots.txt`, `sitemap.xml`, `llms.txt`, and the JSON-LD in `index.html`.
+
+Agent host (always on):
+
+```bash
+docker build -f fetch-agent/Dockerfile -t site-teardown-agent .
+```
+
+Railway reads `railway.json` at the repo root (`dockerfilePath`: `fetch-agent/Dockerfile`). Render reads `render.yaml`. Set the secrets in the host dashboard. Required at boot: `AGENT_SEED`. Useful: `LUXOR_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `MS_PROJECT_ID`, `MS_INGEST_KEY`.
+
+The process listens on `$PORT` (`/health`) before the mailbox connects. Use an always-on instance. A sleeping free tier will miss ASI:One's ack window on a cold start, because the acknowledgement has to go out inside the chat SLA and this process is the thing that sends it. If a platform idles anyway, ping `GET /health` every few minutes from an external monitor, and still prefer a plan that does not scale to zero. One replica is enough: the mailbox agent is a single long-lived process.
+
+Then set `asiHandle` in `web/public/config.js` to the claimed Agentverse handle and redeploy the page.
+
+## Environment variables
+
+See `.env.example` and `fetch-agent/.env.example`. Names only. `.env` is gitignored.
+
+## Limitations
+
+- There is no browser. Request count is the document plus URLs found in script, image, stylesheet, preload, iframe, and source tags (capped at 40). Page weight is the HTML plus `Content-Length` from up to eight HEAD requests. TTFB is time-to-headers for that document fetch.
+- Font size and tap targets are hints in the HTML and CSS text, not a rendered layout. A page can fail the tap-target hint and still be fine on a phone.
+- Text that appears only after JavaScript runs is invisible here. That is the server-rendered check, not a bug in the parser.
+- JSON-LD, meta tags, and robots groups are parsed with a focused HTML/text scan. Unusual markup can be missed. Broken JSON-LD is counted as invalid.
+- `tel:` links are reported. A site with no phone number is not failed for that.
+- Private and link-local hosts are refused. DNS answers are checked against Cloudflare's DNS-over-HTTPS when it responds; if that lookup fails open, literal private IPs and local names are still blocked. `AUDIT_ALLOW_PRIVATE` exists for tests and must stay off in production.
+- The edge rate limit is eight POSTs per minute per IP per isolate, not a global counter. Response bodies are capped (1.5 MB of HTML).
+- Luxor cold start can spend the 12 second audit budget. `auto` then falls back to direct fetch. `luxor` returns a partial card. Proof runs should use `node src/cli.ts --record-proof`, which allows a longer budget.
+- The Pages function does not execute `@luxorai/sandbox` inside the Worker. Sandbox runs happen in the agent and the CLI.
+- Without an LLM key the verdict and snippets are deterministic templates filled from the measured title, text, and origin. They are real snippets, not a redesign.
+- `AGENT_SEED`, API keys, and `MS_INGEST_KEY` are not in this repo. The ASI:One handle and the Merry Shipmas project id still have to be filled in at deploy.
