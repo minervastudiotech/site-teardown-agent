@@ -30,7 +30,8 @@ from budget import get_guard, wants_luxor
 from fetch_users_ping import track_shipmas_user
 from health import start_health_server
 from llm_client import complete_sync, resolve_llm_config
-from teardown import extract_url, format_report, run_engine, scrub
+from plain import is_details_request
+from teardown import extract_url, format_details, format_report, run_engine, scrub
 
 logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(name)s: %(message)s")
 LOGGER = logging.getLogger("shipmas.fetch_agent")
@@ -46,6 +47,31 @@ _MAX_HISTORY_TURNS = 4
 _MAX_HISTORY_SENDERS = 256
 _HISTORY_TTL_SECONDS = 1800.0
 _CONVERSATION_HISTORY: OrderedDict[str, tuple[float, list[dict[str, str]]]] = OrderedDict()
+
+# Last full technical breakdown per sender, served when they reply "details".
+_MAX_DETAILS_CHARS = 8000
+_LAST_DETAILS: OrderedDict[str, tuple[float, str]] = OrderedDict()
+_NO_DETAILS_REPLY = "I don't have a recent audit for this chat yet. Send a site URL and I'll run one."
+
+
+def _store_details(sender: str, text: str) -> None:
+    if not sender:
+        return
+    _LAST_DETAILS[sender] = (time.monotonic(), text[:_MAX_DETAILS_CHARS])
+    _LAST_DETAILS.move_to_end(sender)
+    while len(_LAST_DETAILS) > _MAX_HISTORY_SENDERS:
+        _LAST_DETAILS.popitem(last=False)
+
+
+def _get_details(sender: str) -> str | None:
+    entry = _LAST_DETAILS.get(sender)
+    if not entry:
+        return None
+    ts, text = entry
+    if time.monotonic() - ts > _HISTORY_TTL_SECONDS:
+        _LAST_DETAILS.pop(sender, None)
+        return None
+    return text
 
 
 def _float_env(name: str, default: float) -> float:
@@ -104,6 +130,7 @@ def _append_history(sender: str, user_text: str, reply_text: str) -> None:
 
 def reset_history() -> None:
     _CONVERSATION_HISTORY.clear()
+    _LAST_DETAILS.clear()
 
 
 def extract_user_text(content_items: Sequence[object]) -> str:
@@ -161,6 +188,7 @@ async def _teardown_reply(url: str, deadline: float, sender: str) -> str:
     started = time.perf_counter()
     report = await asyncio.to_thread(run_engine, url, max(0.5, deadline - 0.3), decision.subprocess_env())
     latency_ms = int((time.perf_counter() - started) * 1000)
+    _store_details(sender, format_details(report, latency_ms=latency_ms))
     return format_report(report, latency_ms=latency_ms)
 
 
@@ -185,6 +213,10 @@ async def handle_user_query(
     cfg = resolve_llm_config()
     history = _get_history(sender)
     url = extract_url(clean_text)
+
+    if not url and worker is None and is_details_request(clean_text):
+        # Deterministic: no audit, no model call, no spend.
+        return _get_details(sender) or _NO_DETAILS_REPLY
 
     try:
         if url and worker is None:

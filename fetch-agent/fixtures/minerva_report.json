@@ -1,0 +1,113 @@
+{
+  "budget_limited": false,
+  "categories": [
+    {
+      "evidence": "TTFB 88 ms, load 89 ms, 1.2 KB, 3 requests.",
+      "grade": "A",
+      "id": "speed",
+      "label": "Speed",
+      "score": 100
+    },
+    {
+      "evidence": "title \u201cMinerva Studio \u2014 Build what should exist.\u201d; meta description present; og:title, og:description.",
+      "grade": "A",
+      "id": "metadata",
+      "label": "Metadata",
+      "score": 90
+    },
+    {
+      "evidence": "No JSON-LD blocks.",
+      "grade": "F",
+      "id": "structured",
+      "label": "Structured data",
+      "score": 0
+    },
+    {
+      "evidence": "robots.txt 200; sitemap 200.",
+      "grade": "A",
+      "id": "discovery",
+      "label": "Discovery",
+      "score": 100
+    },
+    {
+      "evidence": "GPTBot, ClaudeBot, PerplexityBot, and Google-Extended are allowed; llms.txt missing; 215 chars of server-rendered text; no h1.",
+      "grade": "C",
+      "id": "ai",
+      "label": "AI crawlability",
+      "score": 72
+    },
+    {
+      "evidence": "viewport sets device-width; no tel: links; no sub-12px font-size; no 44px tap-target hint.",
+      "grade": "B",
+      "id": "mobile",
+      "label": "Mobile",
+      "score": 87
+    }
+  ],
+  "durationMs": 339,
+  "facts": {
+    "assetsDiscovered": 2,
+    "assetsSized": 2,
+    "bots": {
+      "ClaudeBot": "allowed",
+      "GPTBot": "allowed",
+      "Google-Extended": "allowed",
+      "PerplexityBot": "allowed"
+    },
+    "excerpt": "Minerva Studio \u2014 Build what should exist. Skip to content Minerva Studio builds thoughtful software for everyday life. Explore NextPeriod at https://nextperiod.pages.dev/. Enable J",
+    "h1": null,
+    "hasTapTargetHint": false,
+    "htmlBytes": 1244,
+    "jsonLdInvalid": 0,
+    "jsonLdTypes": [],
+    "jsonLdValid": 0,
+    "llmsStatus": 204,
+    "loadMs": 89,
+    "metaDescription": "Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.",
+    "ogDescription": "Thoughtful technology. Built for what comes next.",
+    "ogImage": null,
+    "ogTitle": "Minerva Studio \u2014 Build what should exist.",
+    "pageWeightBytes": 1244,
+    "requestCount": 3,
+    "robotsStatus": 200,
+    "scriptChars": 74,
+    "sitemapStatus": 200,
+    "status": 200,
+    "telLinks": 0,
+    "tinyFontPx": null,
+    "title": "Minerva Studio \u2014 Build what should exist.",
+    "ttfbMs": 88,
+    "viewport": "width=device-width, initial-scale=1.0",
+    "visibleTextChars": 215
+  },
+  "finalUrl": "https://minerva-studio.pages.dev/",
+  "fixes": [
+    {
+      "code": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"WebSite\",\n  \"name\": \"Minerva Studio \u2014 Build what should exist.\",\n  \"url\": \"https://minerva-studio.pages.dev/\",\n  \"description\": \"Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.\"\n}\n</script>",
+      "id": "jsonld",
+      "language": "html",
+      "title": "Add WebSite JSON-LD this crawler can parse"
+    },
+    {
+      "code": "<title>Minerva Studio \u2014 Build what should exist.</title>\n<meta property=\"og:image\" content=\"https://minerva-studio.pages.dev/REPLACE-with-a-1200x630-image.png\">",
+      "id": "head",
+      "language": "html",
+      "title": "Paste the missing title, description, and social tags"
+    },
+    {
+      "code": "# Minerva Studio \u2014 Build what should exist.\n\n> Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.\n\n## Pages\n\n- [Minerva Studio \u2014 Build what should exist.](https://minerva-studio.pages.dev/): Minerva Studio \u2014 Build what should exist. Skip to content Minerva Studio builds thoughtful software for everyday life. Explore NextPeriod at https://nextperiod.pages.dev/. Enable J\n",
+      "id": "llms",
+      "language": "txt",
+      "title": "Add /llms.txt so answer engines know what to cite"
+    }
+  ],
+  "grade": "C",
+  "model": "deterministic",
+  "notes": [],
+  "ok": true,
+  "partial": false,
+  "requestedUrl": "https://minerva-studio.pages.dev",
+  "score": 75,
+  "transport": "direct",
+  "verdict": "75/100. minerva-studio.pages.dev: no valid JSON-LD, no llms.txt."
+}

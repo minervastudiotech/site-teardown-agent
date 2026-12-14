@@ -1,6 +1,6 @@
 # Fetch.ai agent
 
-uAgents mailbox process for Site Teardown. A chat message that contains a URL runs the shared audit in `../engine` and replies with the scorecard and three fixes. Any other message stays on the starter's OpenAI-compatible completion path.
+uAgents mailbox process for Site Teardown. A chat message that contains a URL runs the shared audit in `../engine` and replies with a short plain-language summary (headline, top 3 fixes, scorecard). Reply 'details' to get the full technical breakdown and copy-paste snippets for the last site audited in that chat (kept in memory, 30 min). Wording comes from a per-check lookup table in plain.py, so it is identical whether or not the model runs. Any other message stays on the starter's OpenAI-compatible completion path.
 
 The handler sends `ChatAcknowledgement` before doing work, enforces `AGENT_SLA_SECONDS` (default 15), and pings Merry Shipmas telemetry only for real text turns.
 
