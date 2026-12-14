@@ -80,6 +80,7 @@ describe("scorecard", () => {
       notes: [],
       durationMs: 1,
       model: "deterministic",
+      budget_limited: false,
       facts: emptyFacts("x"),
     } satisfies AuditReport;
     const rejected = applyTailor(base, JSON.stringify({ verdict: "This site scores 99/100 and is perfect." }));
@@ -127,6 +128,21 @@ describe("live fixture", () => {
     assert.equal(report.fixes.length, 0);
     assert.ok(Date.now() - started < 2_000);
   });
+
+  it("refuses metadata and non-http targets", async () => {
+    for (const url of [
+      "http://169.254.169.254/latest/meta-data/",
+      "http://metadata.google.internal/",
+      "http://[::1]/",
+      "http://10.0.0.1/",
+      "http://2130706433/",
+      "file:///etc/passwd",
+    ]) {
+      const report = await auditUrl(url, { allowPrivate: false, budgetMs: 2_000 });
+      assert.equal(report.ok, false, url);
+      assert.equal(report.budget_limited, false);
+    }
+  });
 });
 
 describe("public page contract", () => {
@@ -137,8 +153,11 @@ describe("public page contract", () => {
       '<script defer src="https://app.merryshipmas.com/u.js" data-project="site-teardown-agent"></script>';
     assert.ok(html.includes(snippet));
     assert.match(config, /projectSlug:\s*"site-teardown-agent"/);
-    assert.match(config, /asiHandle:\s*"your-handle"/);
-    assert.match(html, /https:\/\/asi1\.ai\/ai\//);
+    assert.match(config, /asiHandle:\s*"siteteardown"/);
+    const asi = /asiUrl:\s*"(https:\/\/asi1\.ai\/ai\/[^"]+)"/.exec(config);
+    assert.ok(asi?.[1]);
+    assert.ok(html.includes(asi[1]));
+    assert.ok(html.includes('data-project="site-teardown-agent"'));
   });
 });
 

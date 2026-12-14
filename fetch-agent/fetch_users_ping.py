@@ -1,8 +1,8 @@
 """
 Merry Shipmas x Fetch.ai - Drop-in Agent Usage Telemetry Snippet (uAgents / Agentverse)
 
-Counts unique users & messages in real time for Merry Shipmas dashboards.
-The agent hashes the sender server-side before sending telemetry.
+When MS_PROJECT_ID and MS_INGEST_KEY are set, posts a hashed sender id to the
+Merry Shipmas counter. This file does not store or display a user count.
 Non-blocking & fail-safe: a network hiccup never interrupts the agent's reply.
 """
 

@@ -21,7 +21,7 @@ The handler sends `ChatAcknowledgement` before doing work, enforces `AGENT_SLA_S
 
 ASI:One needs the acknowledgement inside the chat SLA. This process has to already be running.
 
-`agent.py` binds `0.0.0.0:$PORT` (`HEALTH_PORT` if `PORT` is unset, default 8080) and answers `GET /health` with `{"ok":true}` before the mailbox starts. Railway (`../railway.json`) and Render (`../render.yaml`) use that path. Build from the repo root so the image can see `engine/`:
+`agent.py` binds `0.0.0.0:$PORT` (`HEALTH_PORT` if `PORT` is unset, default 8080) and answers `GET /health` before the mailbox starts. The body includes `guards` (the caps, not secrets) and `usage` for this process. Spend limits live in `budget.py`; see the Limits section in the repo README. Railway (`../railway.json`) and Render (`../render.yaml`) use that path. Build from the repo root so the image can see `engine/`:
 
 ```bash
 docker build -f fetch-agent/Dockerfile -t site-teardown-agent .

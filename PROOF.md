@@ -2,9 +2,7 @@
 
 The fetch and the audit run inside a Luxor sandbox when `LUXOR_API_KEY` is set and `AUDIT_TRANSPORT` is `auto` or `luxor`. The SDK is `@luxorai/sandbox` 1.9.1. The key is read from the environment and is never printed.
 
-The runs below were recorded on 14 Dec 2026 with a real `lx_` key, `AUDIT_TRANSPORT=luxor` (sandbox only, no direct-fetch fallback), SDK 1.9.1. Each row is one sandbox session; `transport` in the report was `luxor` and `partial` was false.
-
-Scores from the same runs: example.com 55, getclientkit.pages.dev 98, minerva-studio.pages.dev 75 (score out of 100).
+The runs below were recorded on 14 Dec 2026 with a real `lx_` key, `AUDIT_TRANSPORT=luxor` (sandbox only, no direct-fetch fallback), SDK 1.9.1. Each row is one sandbox session written by `engine/src/proof.ts`. `transport` in the report was `luxor` and `partial` was false. This table does not store the numeric score.
 
 ## Record a run
 

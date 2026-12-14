@@ -7,6 +7,8 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from budget import get_guard, load_config
+
 
 def health_port() -> int:
     raw = os.getenv("PORT", "").strip() or os.getenv("HEALTH_PORT", "").strip()
@@ -20,7 +22,14 @@ def health_port() -> int:
 
 
 def health_body() -> bytes:
-    return json.dumps({"ok": True, "service": "site-teardown-agent"}).encode("utf-8")
+    guard = get_guard()
+    payload = {
+        "ok": True,
+        "service": "site-teardown-agent",
+        "guards": load_config().public(),
+        "usage": guard.usage(),
+    }
+    return json.dumps(payload).encode("utf-8")
 
 
 class HealthHandler(BaseHTTPRequestHandler):

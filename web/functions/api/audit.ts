@@ -59,6 +59,7 @@ async function handlePost(context: EventContext<Env, string, unknown>): Promise<
         const report = await runEdgeAudit(url, context.env, {
           budgetMs: 10_000,
           allowPrivate: false,
+          actor: `ip:${ip}`,
           signal: context.request.signal,
           onStage: (label) => send("stage", { label }),
         });

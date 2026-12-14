@@ -26,6 +26,7 @@ try:
 except ImportError:
     pass
 
+from budget import get_guard, wants_luxor
 from fetch_users_ping import track_shipmas_user
 from health import start_health_server
 from llm_client import complete_sync, resolve_llm_config
@@ -150,9 +151,15 @@ async def run_specialist_task(
     return await asyncio.to_thread(complete_sync, user_text, history=history)
 
 
-async def _teardown_reply(url: str, deadline: float) -> str:
+def _llm_ready() -> bool:
+    cfg = resolve_llm_config()
+    return bool(cfg["api_key"] and cfg["model_id"])
+
+
+async def _teardown_reply(url: str, deadline: float, sender: str) -> str:
+    decision = get_guard().admit(sender, luxor=wants_luxor(), llm=_llm_ready(), count_audit=True)
     started = time.perf_counter()
-    report = await asyncio.to_thread(run_engine, url, max(0.5, deadline - 0.3))
+    report = await asyncio.to_thread(run_engine, url, max(0.5, deadline - 0.3), decision.subprocess_env())
     latency_ms = int((time.perf_counter() - started) * 1000)
     return format_report(report, latency_ms=latency_ms)
 
@@ -181,9 +188,22 @@ async def handle_user_query(
 
     try:
         if url and worker is None:
-            reply = await asyncio.wait_for(_teardown_reply(url, deadline), timeout=deadline)
+            reply = await asyncio.wait_for(_teardown_reply(url, deadline, sender), timeout=deadline)
             _append_history(sender, clean_text, reply)
             return reply
+        if worker is None and not url:
+            decision = get_guard().admit(sender, luxor=False, llm=_llm_ready(), count_audit=False)
+            if not decision.allow_llm:
+                elapsed_ms = int((time.perf_counter() - started) * 1000)
+                reply = format_structured_reply(
+                    title="Deterministic reply",
+                    summary="The spend guard skipped the model call. Send a URL if you want a measured teardown.",
+                    model="deterministic",
+                    latency_ms=elapsed_ms,
+                    status="completed",
+                )
+                _append_history(sender, clean_text, reply)
+                return reply
         if worker is not None:
             result = await asyncio.wait_for(worker(clean_text), timeout=deadline)
         else:

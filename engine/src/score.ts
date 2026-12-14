@@ -553,6 +553,7 @@ export function blockedReport(requestedUrl: string, reason: string, started: num
     notes: [reason],
     durationMs: Date.now() - started,
     model: "deterministic",
+    budget_limited: false,
     facts,
   };
 }

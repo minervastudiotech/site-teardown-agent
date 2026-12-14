@@ -68,6 +68,7 @@ export interface AuditReport {
   notes: string[];
   durationMs: number;
   model: string;
+  budget_limited: boolean;
   sandboxSessionId?: string;
   facts: PublicFacts;
 }
@@ -77,4 +78,5 @@ export interface AuditOptions {
   allowPrivate?: boolean;
   signal?: AbortSignal;
   onStage?: (label: string) => void;
+  actor?: string;
 }
