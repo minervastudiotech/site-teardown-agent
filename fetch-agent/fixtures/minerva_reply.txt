@@ -1,0 +1,18 @@
+### 75/100 (C) · Solid basics, some gaps · minerva-studio.pages.dev
+
+**Top 3 fixes**
+1. Add business data tags so Google and AI assistants know who you are and what you offer.
+2. Add an llms.txt file so AI assistants can read and recommend you.
+3. Add a share title and image so your links look good when shared on social apps.
+
+**Scorecard**
+- Speed: **A** · fast and light
+- Search listing: **A** · links look bare when shared
+- Business data: **F** · no business data tags
+- Findability: **A** · easy for search to find
+- AI readability: **C** · no guide file for AI
+- Mobile: **B** · buttons may be hard to tap
+
+Want these fixed for you? Minerva Studio can handle it: https://minerva-studio.pages.dev
+
+*Reply 'details' for the full breakdown.*

@@ -1,6 +1,6 @@
 # Site Teardown
 
-Drop a public URL. The agent is built to answer within 15 seconds (`AGENT_SLA_SECONDS`): a blunt score from 0 to 100, six category grades with one line of evidence each, and three copy-paste fixes (HTML, robots.txt, or JSON-LD) written for that page. If the deadline wins, the reply is the timeout fallback, not a hung chat.
+Drop a public URL. The agent is built to answer within 15 seconds (`AGENT_SLA_SECONDS`): a blunt score from 0 to 100, the top three fixes in plain words, and six category grades with a short note each. In chat, reply 'details' for the technical evidence and three copy-paste fixes (HTML, robots.txt, or JSON-LD) written for that page. If the deadline wins, the reply is the timeout fallback, not a hung chat.
 
 Merry Shipmas 2026. Main challenge: Fetch.ai (get the agent hired). Power-up: Luxor Agent Cloud (give the agent a computer). Submissions close Sat 19 Dec 23:59 PT.
 

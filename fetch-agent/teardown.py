@@ -1,4 +1,4 @@
-"""Run the shared audit engine and format a chat scorecard."""
+"""Run the shared audit engine and format the chat replies."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+
+from plain import render_summary
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 _SECRET_RE = re.compile(r"\b(?:lx|tk)_[A-Za-z0-9_-]{4,}")
@@ -51,7 +53,13 @@ def run_engine(url: str, timeout: float, extra_env: dict[str, str] | None = None
     return report
 
 
-def format_report(report: dict, *, latency_ms: int) -> str:
+def format_report(report: dict, *, latency_ms: int = 0) -> str:
+    """Short plain-language reply sent first (see plain.py). latency_ms is kept for callers."""
+    return render_summary(report)
+
+
+def format_details(report: dict, *, latency_ms: int) -> str:
+    """Full technical breakdown, returned when the user replies "details"."""
     score = int(report.get("score") or 0)
     grade = str(report.get("grade") or "F")
     model = str(report.get("model") or "deterministic")
@@ -64,7 +72,7 @@ def format_report(report: dict, *, latency_ms: int) -> str:
         status = "fallback_error"
     final_url = str(report.get("finalUrl") or report.get("requestedUrl") or "")
     lines = [
-        f"### Site Teardown · {score}/100 · {grade}",
+        f"### Technical details · {score}/100 · {grade}",
         "",
         final_url,
         "",
