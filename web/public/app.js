@@ -124,7 +124,12 @@
     verdict.className = "verdict";
     const meta = el(
       "p",
-      [report.finalUrl || "", report.transport === "luxor" ? "Luxor sandbox" : "Direct fetch", (report.durationMs || 0) + " ms"]
+      [
+        report.finalUrl || "",
+        report.transport === "luxor" ? "Luxor sandbox" : "Direct fetch",
+        report.budget_limited ? "budget_limited" : "",
+        (report.durationMs || 0) + " ms",
+      ]
         .filter(Boolean)
         .join(" · "),
     );

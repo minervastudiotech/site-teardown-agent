@@ -1,4 +1,5 @@
 import { auditUrl } from "./audit.ts";
+import { getGuard, reasonNote, type GuardDecision } from "./budget.ts";
 import { envFlag, luxorKeyConfigured, readBudgetMs, transportMode } from "./mode.ts";
 import { stage } from "./safe.ts";
 import { finalizeReport, resolveLlm, type LlmConfig } from "./tailor.ts";
@@ -32,18 +33,32 @@ export async function runEdgeAudit(
   const budgetMs = readBudgetMs(options.budgetMs, env);
   const allowPrivate = options.allowPrivate ?? envFlag("AUDIT_ALLOW_PRIVATE", env);
   const llm: LlmConfig | null = resolveLlm(env);
+  const decision: GuardDecision = getGuard(env).admit(options.actor || "edge", {
+    luxor: false,
+    llm: Boolean(llm),
+    countAudit: true,
+  });
   const report = await auditUrl(rawUrl, {
     ...options,
-    budgetMs: Math.max(1_000, budgetMs - (llm ? 2_500 : 0)),
+    budgetMs: Math.max(1_000, budgetMs - (decision.allowLlm ? 2_500 : 0)),
     allowPrivate,
   });
   report.transport = "direct";
+  report.budget_limited = decision.budget_limited;
+  const notes = [...report.notes];
   if (luxorKeyConfigured(env) && transportMode(env) !== "direct") {
-    report.notes = [
+    notes.unshift(
       "Edge runtime fetched the page directly. The Fetch.ai agent runs this same audit inside a Luxor sandbox when LUXOR_API_KEY is set.",
-      ...report.notes,
-    ];
+    );
+  }
+  if (decision.budget_limited) notes.unshift(...decision.reasons.map(reasonNote));
+  report.notes = notes;
+  if (!decision.allowLlm) {
+    report.model = "deterministic";
+    return report;
   }
   stage(options.onStage, "Writing the verdict");
-  return finalizeReport(report, { timeoutMs: 2_500, llm });
+  const finished = await finalizeReport(report, { timeoutMs: 2_500, llm });
+  finished.budget_limited = decision.budget_limited;
+  return finished;
 }

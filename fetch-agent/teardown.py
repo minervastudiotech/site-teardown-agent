@@ -25,13 +25,15 @@ def scrub(text: str) -> str:
     return _SECRET_RE.sub("[redacted]", text or "")
 
 
-def run_engine(url: str, timeout: float) -> dict:
+def run_engine(url: str, timeout: float, extra_env: dict[str, str] | None = None) -> dict:
     if not _ENGINE.is_file():
         raise RuntimeError("audit engine is not in the repo")
     node = shutil.which("node")
     if not node:
         raise RuntimeError("node is required to run the audit engine")
     env = os.environ.copy()
+    if extra_env:
+        env.update(extra_env)
     env["AUDIT_BUDGET_MS"] = str(max(1000, int(min(timeout, 12) * 1000)))
     env.pop("AUDIT_RECORD_PROOF", None)
     proc = subprocess.run(
@@ -92,10 +94,11 @@ def format_report(report: dict, *, latency_ms: int) -> str:
     if notes:
         lines.extend(["", "**Notes**"])
         lines.extend(f"- {note}" for note in notes[:4])
+    limited = "true" if report.get("budget_limited") else "false"
     lines.extend(
         [
             "",
-            f"`status: {status} | transport: {transport} | model: {model} | latency: {latency_ms} ms`",
+            f"`status: {status} | transport: {transport} | model: {model} | budget_limited: {limited} | latency: {latency_ms} ms`",
         ]
     )
     return "\n".join(lines)

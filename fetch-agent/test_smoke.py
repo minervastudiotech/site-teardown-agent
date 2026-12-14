@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 import agent
 import fetch_users_ping
+from budget import reset_guard
 from health import make_server
 
 FIXTURE_HTML = """<!doctype html>
@@ -120,6 +121,9 @@ class FetchAgentSmokeTests(unittest.TestCase):
         os.environ["MS_PROJECT_ID"] = "proj_fetch_smoke"
         os.environ["MS_INGEST_KEY"] = "test-ingest-key"
         os.environ["AUDIT_TRANSPORT"] = "direct"
+        os.environ.pop("KILL_SWITCH", None)
+        os.environ.pop("BUDGET_STATE_PATH", None)
+        reset_guard()
 
     def tearDown(self) -> None:
         self.mock.close()
@@ -300,6 +304,14 @@ class FetchAgentSmokeTests(unittest.TestCase):
                 status = resp.status
             self.assertEqual(status, 200)
             self.assertTrue(body["ok"])
+            self.assertEqual(body["guards"]["maxLuxorRunsPerDay"], 150)
+            self.assertEqual(body["guards"]["maxLlmCallsPerDay"], 1000)
+            self.assertEqual(body["guards"]["maxAuditsPerUserPerHour"], 10)
+            self.assertEqual(body["guards"]["maxLuxorSpendUsd"], 15)
+            self.assertEqual(body["guards"]["luxorEstimateUsdPerRun"], 0.1)
+            self.assertIn("killSwitch", body["guards"])
+            self.assertIn("luxorRunsToday", body["usage"])
+            self.assertNotIn("LUXOR_API_KEY", json.dumps(body))
         finally:
             server.shutdown()
             server.server_close()

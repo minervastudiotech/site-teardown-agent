@@ -1,6 +1,6 @@
 # Site Teardown
 
-Drop a public URL. In under 15 seconds you get a blunt score from 0 to 100, six category grades with one line of evidence each, and three copy-paste fixes (HTML, robots.txt, or JSON-LD) written for that page.
+Drop a public URL. The agent is built to answer within 15 seconds (`AGENT_SLA_SECONDS`): a blunt score from 0 to 100, six category grades with one line of evidence each, and three copy-paste fixes (HTML, robots.txt, or JSON-LD) written for that page. If the deadline wins, the reply is the timeout fallback, not a hung chat.
 
 Merry Shipmas 2026. Main challenge: Fetch.ai (get the agent hired). Power-up: Luxor Agent Cloud (give the agent a computer). Submissions close Sat 19 Dec 23:59 PT.
 
@@ -57,7 +57,7 @@ Fetch.ai
 - Mailbox mode (`AGENT_MAILBOX=true`) for ASI:One
 - `register_stub.py` prints the Agentverse address. `AGENT_SEED` is read from the environment only and is never generated or committed
 - Telemetry via `fetch_users_ping.py` (hashed sender, `MS_PROJECT_ID` / `MS_INGEST_KEY`)
-- The site links to `https://asi1.ai/ai/<handle>` (`asiHandle` in `web/public/config.js`, placeholder `your-handle` until you claim it)
+- The site links to the address in `web/public/config.js` (`asiUrl`). The current value is the registered agent `agent1q2ywja24e3e9e3wgjtj3amrczxsvpgze23w3rwf8y2ah2vjnzkny7t9m26f`. `asiHandle` is `siteteardown`.
 
 Luxor Agent Cloud
 
@@ -125,7 +125,25 @@ Railway reads `railway.json` at the repo root (`dockerfilePath`: `fetch-agent/Do
 
 The process listens on `$PORT` (`/health`) before the mailbox connects. Use an always-on instance. A sleeping free tier will miss ASI:One's ack window on a cold start, because the acknowledgement has to go out inside the chat SLA and this process is the thing that sends it. If a platform idles anyway, ping `GET /health` every few minutes from an external monitor, and still prefer a plan that does not scale to zero. One replica is enough: the mailbox agent is a single long-lived process.
 
-Then set `asiHandle` in `web/public/config.js` to the claimed Agentverse handle and redeploy the page.
+The chat link is already `asiUrl` in `web/public/config.js`. Change `asiUrl` and `asiHandle` together if the Agentverse address changes, then redeploy the page.
+
+## Limits
+
+These are enforced in `engine/src/budget.ts` (CLI and Pages) and `fetch-agent/budget.py` (the agent decides before it starts the CLI). Defaults:
+
+| Env | Default | What it does |
+| --- | --- | --- |
+| `MAX_LUXOR_RUNS_PER_DAY` | 150 | After this many sandbox admissions in a UTC day, the next audit uses direct fetch. |
+| `MAX_LLM_CALLS_PER_DAY` | 1000 | After this many model admissions in a UTC day, the verdict stays deterministic. |
+| `MAX_AUDITS_PER_USER_PER_HOUR` | 10 | Keyed by `ip:<address>` on the web and by the chat sender on the agent. Over the cap: direct fetch, no model call. |
+| `MAX_LUXOR_SPEND_USD` | 15 | Estimated ceiling. Not an invoice. |
+| `LUXOR_ESTIMATE_USD_PER_RUN` | 0.10 | Guard price per sandbox admission. `150 * 0.10 = 15`. Luxor's own session cost is not read. |
+| `KILL_SWITCH` | off | `1` / `true` / `yes` / `on` disables Luxor and the model. The scorecard is still returned. |
+| `BUDGET_STATE_PATH` | unset | Optional JSON file so CLI processes share one tally. Unset means in-memory. |
+
+A hit sets `budget_limited` on the JSON report and does not return an error. The Pages burst limit is separate: 8 POSTs per minute per IP per isolate, and that one responds `429`.
+
+Counters reset when the process or isolate dies, unless `BUDGET_STATE_PATH` is set. The Pages audit function and `/api/health` do not share memory, so health shows the caps, not the audit function's live tally. The agent `/health` includes both the caps and that process's usage. No KV or D1 binding is configured.
 
 ## Environment variables
 

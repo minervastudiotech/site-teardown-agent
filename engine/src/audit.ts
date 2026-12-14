@@ -38,6 +38,7 @@ export async function auditUrl(rawUrl: string, options: AuditOptions = {}): Prom
       notes: [facts.fetchError || "document fetch failed"],
       durationMs: Date.now() - started,
       model: "deterministic",
+      budget_limited: false,
       facts,
     };
   }
@@ -121,6 +122,7 @@ export async function auditUrl(rawUrl: string, options: AuditOptions = {}): Prom
     notes,
     durationMs: Date.now() - started,
     model: "deterministic",
+    budget_limited: false,
     facts,
   };
 }
