@@ -15,7 +15,7 @@
   const results = document.getElementById("results");
   const copyStatus = document.getElementById("copy-status");
 
-  if (link) link.href = "https://asi1.ai/ai/" + encodeURIComponent(handle);
+  if (link) link.href = config.asiUrl || "https://asi1.ai/ai/" + encodeURIComponent(handle);
   if (prompt) prompt.textContent = config.examplePrompt || "Tear down https://example.com";
   if (note && handle === "your-handle") {
     note.textContent = "The handle is a placeholder until the agent is registered on Agentverse.";
