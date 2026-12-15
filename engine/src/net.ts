@@ -361,8 +361,60 @@ export async function headContentLength(
     });
     await response.body?.cancel();
     if (response.status < 200 || response.status >= 400) return null;
-    const length = Number(response.headers.get("content-length") || "");
+    const header = response.headers.get("content-length");
+    if (header === null || header.trim() === "") return null;
+    const length = Number(header);
     return Number.isFinite(length) && length >= 0 ? length : null;
+  } catch {
+    return null;
+  }
+}
+
+export const MAX_SCRIPT_MEASURE_BYTES = 2_500_000;
+
+export interface SizeProbe {
+  bytes: number;
+  /** The script was larger than the cap, so bytes is a lower bound. */
+  capped: boolean;
+}
+
+/**
+ * Size a script by streaming it and counting decoded bytes, stopping at the cap.
+ * Same SSRF checks as every other fetch (target resolved, redirects re-checked).
+ * Used when HEAD gives no content-length, which is normal for compressed responses.
+ */
+export async function measureScriptBytes(
+  rawUrl: string,
+  deadline: number,
+  allowPrivate: boolean,
+  signal: AbortSignal | undefined,
+  cache: Map<string, boolean>,
+): Promise<SizeProbe | null> {
+  const target = await resolveTarget(rawUrl, allowPrivate, signal, cache);
+  if (!target.ok) return null;
+  if (remainingMs(deadline) < 400) return null;
+  try {
+    const followed = await follow(target.url, deadline, allowPrivate, signal, cache, false);
+    if (!followed) return null;
+    const { response } = followed;
+    if (response.status < 200 || response.status >= 400 || !response.body) {
+      await response.body?.cancel();
+      return null;
+    }
+    const reader = response.body.getReader();
+    let bytes = 0;
+    let capped = false;
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes >= MAX_SCRIPT_MEASURE_BYTES) {
+        capped = true;
+        await reader.cancel();
+        break;
+      }
+    }
+    return { bytes, capped };
   } catch {
     return null;
   }

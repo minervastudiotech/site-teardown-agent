@@ -1,0 +1,122 @@
+{
+  "ok": true,
+  "partial": false,
+  "transport": "direct",
+  "requestedUrl": "https://eidophora.vercel.app/",
+  "finalUrl": "https://eidophora.vercel.app/",
+  "score": 70,
+  "grade": "C",
+  "verdict": "70/100. eidophora.vercel.app: no valid JSON-LD, a JavaScript shell, so speed only covers the empty page, no llms.txt.",
+  "categories": [
+    {
+      "id": "speed",
+      "label": "Shell speed (before the app loads)",
+      "score": 75,
+      "grade": "C",
+      "evidence": "Shell only: TTFB 739 ms, 5.9 KB of HTML. The app loads after this (1.3 MB of scripts). Speed cannot score above C here: the app load is not measured."
+    },
+    {
+      "id": "metadata",
+      "label": "Metadata",
+      "score": 100,
+      "grade": "A",
+      "evidence": "title “EIDOPHORA — Motion Studio”; meta description present; og:title, og:description, og:image."
+    },
+    {
+      "id": "structured",
+      "label": "Structured data",
+      "score": 0,
+      "grade": "F",
+      "evidence": "No JSON-LD blocks."
+    },
+    {
+      "id": "discovery",
+      "label": "Discovery",
+      "score": 100,
+      "grade": "A",
+      "evidence": "robots.txt 200; sitemap 200."
+    },
+    {
+      "id": "ai",
+      "label": "AI crawlability",
+      "score": 64,
+      "grade": "D",
+      "evidence": "GPTBot, ClaudeBot, PerplexityBot, and Google-Extended are allowed; llms.txt missing; mostly script; no h1."
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "score": 93,
+      "grade": "A",
+      "evidence": "viewport sets device-width; no tel: links; no sub-12px font-size; 44px-style tap hint found."
+    }
+  ],
+  "fixes": [
+    {
+      "id": "answer",
+      "title": "Put the answer in server-rendered HTML",
+      "language": "html",
+      "code": "<main>\n  <h1>EIDOPHORA — Motion Studio</h1>\n  <p>Explore 260 motions, animate your own images and video, and build interactive websites in EIDOPHORA. Work in your browser or collaborate with an AI agent.</p>\n</main>"
+    },
+    {
+      "id": "jsonld",
+      "title": "Add WebSite JSON-LD this crawler can parse",
+      "language": "html",
+      "code": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"WebSite\",\n  \"name\": \"EIDOPHORA — Motion Studio\",\n  \"url\": \"https://eidophora.vercel.app/\",\n  \"description\": \"Explore 260 motions, animate your own images and video, and build interactive websites in EIDOPHORA. Work in your browser or collaborate with an AI agent.\"\n}\n</script>"
+    },
+    {
+      "id": "llms",
+      "title": "Add /llms.txt so answer engines know what to cite",
+      "language": "txt",
+      "code": "# EIDOPHORA — Motion Studio\n\n> Explore 260 motions, animate your own images and video, and build interactive websites in EIDOPHORA. Work in your browser or collaborate with an AI agent.\n\n## Pages\n\n- [EIDOPHORA — Motion Studio](https://eidophora.vercel.app/): Explore 260 motions, animate your own images and video, and build interactive websites in EIDOPHORA. Work in your browser or collaborate with an AI agent.\n"
+    }
+  ],
+  "notes": [],
+  "durationMs": 4305,
+  "model": "deterministic",
+  "budget_limited": false,
+  "facts": {
+    "ttfbMs": 739,
+    "loadMs": 741,
+    "htmlBytes": 6011,
+    "pageWeightBytes": 1337766,
+    "requestCount": 4,
+    "assetsDiscovered": 3,
+    "assetsSized": 2,
+    "status": 200,
+    "title": "EIDOPHORA — Motion Studio",
+    "metaDescription": "Explore 260 motions, animate your own images and video, and build interactive websites in EIDOPHORA. Work in your browser or collaborate with an AI agent.",
+    "ogTitle": "EIDOPHORA — Motion Studio",
+    "ogDescription": "Try 260 motions on your own media. Compare effects, fine-tune keyframes and create videos or interactive websites in your browser.",
+    "ogImage": "https://eidophora.vercel.app/studio-share.png",
+    "jsonLdTypes": [],
+    "jsonLdValid": 0,
+    "jsonLdInvalid": 0,
+    "robotsStatus": 200,
+    "sitemapStatus": 200,
+    "llmsStatus": 404,
+    "bots": {
+      "GPTBot": "allowed",
+      "ClaudeBot": "allowed",
+      "PerplexityBot": "allowed",
+      "Google-Extended": "allowed"
+    },
+    "visibleTextChars": 113,
+    "scriptChars": 1477,
+    "h1": null,
+    "excerpt": "",
+    "bodyTextChars": 49,
+    "emptyRoot": true,
+    "scriptSrcCount": 2,
+    "jsBytes": 1331755,
+    "jsSized": 2,
+    "jsScripts": 2,
+    "jsShell": true,
+    "descriptionText": "Explore 260 motions, animate your own images and video, and build interactive websites in EIDOPHORA. Work in your browser or collaborate with an AI agent.",
+    "descriptionSource": "meta",
+    "viewport": "width=device-width,initial-scale=1,viewport-fit=cover",
+    "telLinks": 0,
+    "tinyFontPx": null,
+    "hasTapTargetHint": true
+  }
+}
