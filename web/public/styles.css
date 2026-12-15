@@ -250,6 +250,22 @@ pre {
 
 footer { padding: 2rem 0 3rem; }
 
+footer .credit {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+footer .credit a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 0.2em;
+}
+
+footer .credit a:hover,
+footer .credit a:focus-visible { text-decoration: underline; }
+
 .skip {
   position: absolute;
   left: 0.5rem;
