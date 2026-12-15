@@ -7,7 +7,7 @@
   },
   "scripts": {
     "audit": "node src/cli.ts",
-    "test": "node --test test/audit.test.ts test/budget.test.ts test/shell.test.ts test/v3.test.ts",
+    "test": "node --test test/audit.test.ts test/budget.test.ts test/shell.test.ts test/v3.test.ts test/v4.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -318,6 +318,9 @@ footer .credit a:focus-visible { text-decoration: underline; }
   .fix button { width: 100%; }
 }
 
+#report-heading { margin-top: 0; }
+#report-heading:focus { outline: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .bar span { animation: none; width: 100%; }
 }
