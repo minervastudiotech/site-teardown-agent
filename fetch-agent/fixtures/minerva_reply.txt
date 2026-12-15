@@ -13,6 +13,8 @@
 - AI readability: **C** · no guide file for AI
 - Mobile: **B** · buttons may be hard to tap
 
+*Score = Speed 20% · Search listing 15% · Business data 15% · Findability 15% · AI readability 25% · Mobile 10%*
+
 Want these fixed for you? Minerva Studio can handle it: https://minerva-studio.pages.dev
 
 *Reply 'details' for the full breakdown.*

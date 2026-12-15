@@ -9,7 +9,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from plain import render_summary
+from plain import legend_details, render_summary
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+", re.IGNORECASE)
 _SECRET_RE = re.compile(r"\b(?:lx|tk)_[A-Za-z0-9_-]{4,}")
@@ -84,6 +84,18 @@ def format_details(report: dict, *, latency_ms: int) -> str:
         lines.append(
             f"**{label}** {category.get('grade', '')} ({category.get('score', 0)}) — {category.get('evidence', '')}"
         )
+    legend = legend_details(report)
+    if legend:
+        lines.extend(["", *legend])
+    findings = [f for f in report.get("findings") or [] if isinstance(f, dict) and f.get("evidence")]
+    if findings:
+        lines.extend(["", "**What we saw**"])
+        lines.extend(f"- {f.get('title') or f.get('id')}: {f.get('evidence')}" for f in findings)
+    project = report.get("projectPath")
+    if isinstance(project, dict):
+        lines.extend(["", f"**Project-path site** — {project.get('summary', '')}"])
+        lines.append("Root-only files you can't place here: " + ", ".join(project.get("rootOnly") or []) + ".")
+        lines.extend(f"- {text}" for text in project.get("alternatives") or [])
     facts = report.get("facts") or {}
     if facts.get("jsShell"):
         lines.extend(

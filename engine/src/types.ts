@@ -69,6 +69,44 @@ export interface Fix {
   code: string;
 }
 
+/** One line of the score legend: this category's score times its weight is its contribution. */
+export interface LegendRow {
+  id: CategoryId;
+  label: string;
+  /** Percent of the overall score. All weights sum to 100. */
+  weight: number;
+  score: number;
+  /** score * weight / 100, exact (a multiple of 0.05). */
+  contribution: number;
+}
+
+export interface Legend {
+  rows: LegendRow[];
+  /** Exact sum of the contributions, before rounding. */
+  total: number;
+  /** total rounded to a whole number. This is the overall score. */
+  score: number;
+  rule: string;
+}
+
+/** A failing check with the value the audit actually fetched or saw. */
+export interface Finding {
+  /** Matches the check ids used by the chat reply (fetch-agent/plain.py). */
+  id: string;
+  category: CategoryId;
+  title: string;
+  evidence: string;
+}
+
+/** The page lives under a sub-path of a shared host (user.github.io/repo/), so root-only files are not ours to place. */
+export interface ProjectPath {
+  host: string;
+  basePath: string;
+  summary: string;
+  rootOnly: string[];
+  alternatives: string[];
+}
+
 export interface AuditReport {
   ok: boolean;
   partial: boolean;
@@ -79,6 +117,9 @@ export interface AuditReport {
   grade: Grade;
   verdict: string;
   categories: CategoryScore[];
+  legend?: Legend;
+  findings?: Finding[];
+  projectPath?: ProjectPath | null;
   fixes: Fix[];
   notes: string[];
   durationMs: number;

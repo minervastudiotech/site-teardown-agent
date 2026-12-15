@@ -15,6 +15,18 @@ Merry Shipmas 2026. Main challenge: Fetch.ai (get the agent hired). Power-up: Lu
 
 An OpenAI-compatible LLM may rewrite the verdict and the three snippets from those measurements. If it is slow, missing, or returns something that does not match the measured score, the deterministic scorecard is what you get.
 
+## Score legend
+
+The overall score is the weighted average of six category scores, rounded to a whole number. Weights (from `categoryWeight` in `engine/src/score.ts`): Speed 20%, Metadata 15%, Structured data 15%, Discovery 15%, AI crawlability 25%, Mobile 10%. `computeScore()` is the only place the score is computed and it also builds the `legend` (score × weight = points per category) that the web report and the chat "details" reply print, so the displayed math is the real math. `engine/test/v3.test.ts` re-adds the displayed rows in integer hundredths and checks they give the same score.
+
+## Findings evidence and project paths
+
+`findings[]` in the report lists each failing check with the value that was actually fetched or seen (for example `robots.txt: 404`, `No <meta name="description"> found`, or the first 80 characters of the hero text). For `user.github.io/repo/` style sites the report adds `projectPath` and swaps root-only fixes (robots.txt, root sitemap, root llms.txt) for head tags.
+
+## Embedding
+
+`web/public/_headers` sends `Content-Security-Policy: frame-ancestors 'self' https://app.merryshipmas.com https://merryshipmas.com https://*.merryshipmas.com`. There is no `X-Frame-Options` because it cannot allowlist an origin. The page has no frame-busting script and does not use cookies, localStorage or sessionStorage, so it works inside a third-party iframe. The Railway service only returns JSON (`/health`), so it has nothing to preview.
+
 ## Architecture
 
 ```mermaid

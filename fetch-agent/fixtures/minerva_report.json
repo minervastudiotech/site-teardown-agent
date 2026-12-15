@@ -9,7 +9,7 @@
       "score": 100
     },
     {
-      "evidence": "title \u201cMinerva Studio \u2014 Build what should exist.\u201d; meta description present; og:title, og:description.",
+      "evidence": "title “Minerva Studio — Build what should exist.”; meta description present; og:title, og:description.",
       "grade": "A",
       "id": "metadata",
       "label": "Metadata",
@@ -54,7 +54,7 @@
       "Google-Extended": "allowed",
       "PerplexityBot": "allowed"
     },
-    "excerpt": "Minerva Studio \u2014 Build what should exist. Skip to content Minerva Studio builds thoughtful software for everyday life. Explore NextPeriod at https://nextperiod.pages.dev/. Enable J",
+    "excerpt": "Minerva Studio — Build what should exist. Skip to content Minerva Studio builds thoughtful software for everyday life. Explore NextPeriod at https://nextperiod.pages.dev/. Enable J",
     "h1": null,
     "hasTapTargetHint": false,
     "htmlBytes": 1244,
@@ -66,7 +66,7 @@
     "metaDescription": "Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.",
     "ogDescription": "Thoughtful technology. Built for what comes next.",
     "ogImage": null,
-    "ogTitle": "Minerva Studio \u2014 Build what should exist.",
+    "ogTitle": "Minerva Studio — Build what should exist.",
     "pageWeightBytes": 1244,
     "requestCount": 3,
     "robotsStatus": 200,
@@ -75,7 +75,7 @@
     "status": 200,
     "telLinks": 0,
     "tinyFontPx": null,
-    "title": "Minerva Studio \u2014 Build what should exist.",
+    "title": "Minerva Studio — Build what should exist.",
     "ttfbMs": 88,
     "viewport": "width=device-width, initial-scale=1.0",
     "visibleTextChars": 215
@@ -83,19 +83,19 @@
   "finalUrl": "https://minerva-studio.pages.dev/",
   "fixes": [
     {
-      "code": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"WebSite\",\n  \"name\": \"Minerva Studio \u2014 Build what should exist.\",\n  \"url\": \"https://minerva-studio.pages.dev/\",\n  \"description\": \"Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.\"\n}\n</script>",
+      "code": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"WebSite\",\n  \"name\": \"Minerva Studio — Build what should exist.\",\n  \"url\": \"https://minerva-studio.pages.dev/\",\n  \"description\": \"Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.\"\n}\n</script>",
       "id": "jsonld",
       "language": "html",
       "title": "Add WebSite JSON-LD this crawler can parse"
     },
     {
-      "code": "<title>Minerva Studio \u2014 Build what should exist.</title>\n<meta property=\"og:image\" content=\"https://minerva-studio.pages.dev/REPLACE-with-a-1200x630-image.png\">",
+      "code": "<title>Minerva Studio — Build what should exist.</title>\n<meta property=\"og:image\" content=\"https://minerva-studio.pages.dev/REPLACE-with-a-1200x630-image.png\">",
       "id": "head",
       "language": "html",
       "title": "Paste the missing title, description, and social tags"
     },
     {
-      "code": "# Minerva Studio \u2014 Build what should exist.\n\n> Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.\n\n## Pages\n\n- [Minerva Studio \u2014 Build what should exist.](https://minerva-studio.pages.dev/): Minerva Studio \u2014 Build what should exist. Skip to content Minerva Studio builds thoughtful software for everyday life. Explore NextPeriod at https://nextperiod.pages.dev/. Enable J\n",
+      "code": "# Minerva Studio — Build what should exist.\n\n> Minerva Studio builds thoughtful software for everyday life. Discover ClientKit and NextPeriod. Build what should exist.\n\n## Pages\n\n- [Minerva Studio — Build what should exist.](https://minerva-studio.pages.dev/): Minerva Studio — Build what should exist. Skip to content Minerva Studio builds thoughtful software for everyday life. Explore NextPeriod at https://nextperiod.pages.dev/. Enable J\n",
       "id": "llms",
       "language": "txt",
       "title": "Add /llms.txt so answer engines know what to cite"
@@ -109,5 +109,87 @@
   "requestedUrl": "https://minerva-studio.pages.dev",
   "score": 75,
   "transport": "direct",
-  "verdict": "75/100. minerva-studio.pages.dev: no valid JSON-LD, no llms.txt."
+  "verdict": "75/100. minerva-studio.pages.dev: no valid JSON-LD, no llms.txt.",
+  "legend": {
+    "rows": [
+      {
+        "id": "speed",
+        "label": "Speed",
+        "weight": 20,
+        "score": 100,
+        "contribution": 20
+      },
+      {
+        "id": "metadata",
+        "label": "Metadata",
+        "weight": 15,
+        "score": 90,
+        "contribution": 13.5
+      },
+      {
+        "id": "structured",
+        "label": "Structured data",
+        "weight": 15,
+        "score": 0,
+        "contribution": 0
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "weight": 15,
+        "score": 100,
+        "contribution": 15
+      },
+      {
+        "id": "ai",
+        "label": "AI crawlability",
+        "weight": 25,
+        "score": 72,
+        "contribution": 18
+      },
+      {
+        "id": "mobile",
+        "label": "Mobile",
+        "weight": 10,
+        "score": 87,
+        "contribution": 8.7
+      }
+    ],
+    "total": 75.2,
+    "score": 75,
+    "rule": "Overall score = the weighted average of the six category scores, rounded to a whole number."
+  },
+  "findings": [
+    {
+      "id": "no_llms",
+      "category": "ai",
+      "title": "No llms.txt",
+      "evidence": "llms.txt: 204"
+    },
+    {
+      "id": "no_jsonld",
+      "category": "structured",
+      "title": "No JSON-LD",
+      "evidence": "No <script type=\"application/ld+json\"> block found"
+    },
+    {
+      "id": "no_share_card",
+      "category": "metadata",
+      "title": "Incomplete share card",
+      "evidence": "Open Graph: title yes, description yes, image no"
+    },
+    {
+      "id": "small_buttons",
+      "category": "mobile",
+      "title": "No tap-target sizing",
+      "evidence": "No 44px min-height/min-width rule found"
+    },
+    {
+      "id": "no_call_link",
+      "category": "mobile",
+      "title": "No tap-to-call link",
+      "evidence": "No tel: links found"
+    }
+  ],
+  "projectPath": null
 }

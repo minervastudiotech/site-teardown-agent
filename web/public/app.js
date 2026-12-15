@@ -135,12 +135,39 @@
     );
     meta.className = "meta";
     results.append(line, verdict, meta);
+    const legend = renderLegend(report.legend);
+    if (legend) results.append(legend);
+    const project = report.projectPath;
+    if (project) {
+      const box = el("aside");
+      box.className = "project";
+      box.append(el("h2", "Project-path site"), el("p", project.summary || ""));
+      const rootOnly = el("p", "Root-only files you can't place here: " + (project.rootOnly || []).join(", ") + ".");
+      const alts = document.createElement("ul");
+      for (const text of project.alternatives || []) alts.append(el("li", text));
+      box.append(rootOnly, el("p", "Do this instead:"), alts);
+      results.append(box);
+    }
     for (const category of report.categories || []) {
       const row = el("div");
       row.className = "cat";
       row.append(el("strong", category.label || ""), el("span", category.grade || ""), el("p", category.evidence || ""));
       row.lastElementChild.className = "evidence";
       results.append(row);
+    }
+    const findings = report.findings || [];
+    if (findings.length) {
+      results.append(el("h2", "What we saw"));
+      const list = document.createElement("ul");
+      list.className = "findings";
+      for (const finding of findings) {
+        const item = document.createElement("li");
+        const head = el("strong", finding.title || "");
+        const evidence = el("code", finding.evidence || "");
+        item.append(head, evidence);
+        list.append(item);
+      }
+      results.append(list);
     }
     const fixes = report.fixes || [];
     if (fixes.length) {
@@ -168,6 +195,46 @@
       results.append(list);
     }
     focusResults();
+  }
+
+  function trim(n) {
+    return String(Math.round(n * 100) / 100);
+  }
+
+  // Every number comes from report.legend, which the engine builds from the same values it scores with.
+  function renderLegend(legend) {
+    if (!legend || !Array.isArray(legend.rows) || !legend.rows.length) return null;
+    const wrap = el("section");
+    wrap.className = "legend";
+    wrap.setAttribute("aria-label", "How the overall score is computed");
+    wrap.append(el("h2", "How the score adds up"));
+    const table = document.createElement("table");
+    const caption = el("caption", legend.rule || "");
+    const head = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const name of ["Category", "Score", "Weight", "Points"]) {
+      const cell = el("th", name);
+      cell.scope = "col";
+      headRow.append(cell);
+    }
+    head.append(headRow);
+    const body = document.createElement("tbody");
+    for (const row of legend.rows) {
+      const tr = document.createElement("tr");
+      tr.append(el("th", row.label), el("td", String(row.score)), el("td", row.weight + "%"), el("td", trim(row.contribution)));
+      tr.firstElementChild.scope = "row";
+      body.append(tr);
+    }
+    const foot = document.createElement("tfoot");
+    const total = document.createElement("tr");
+    const label = el("th", "Total " + trim(legend.total) + " → rounded");
+    label.colSpan = 3;
+    label.scope = "row";
+    total.append(label, el("td", String(legend.score)));
+    foot.append(total);
+    table.append(caption, head, body, foot);
+    wrap.append(table);
+    return wrap;
   }
 
   function renderError(message) {
