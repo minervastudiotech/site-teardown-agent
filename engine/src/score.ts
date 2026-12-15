@@ -3,8 +3,12 @@ import {
   type AuditReport,
   type CategoryId,
   type CategoryScore,
+  type Finding,
   type Fix,
   type Grade,
+  type Legend,
+  type LegendRow,
+  type ProjectPath,
   type PublicFacts,
 } from "./types.ts";
 
@@ -116,20 +120,164 @@ export function emptyFacts(error?: string): PublicFacts {
   };
 }
 
-export function scoreFacts(facts: PublicFacts, finalUrl: string): Pick<
-  AuditReport,
-  "score" | "grade" | "verdict" | "categories" | "fixes"
-> {
-  const categories = buildCategories(facts);
+export const LEGEND_RULE = "Overall score = the weighted average of the six category scores, rounded to a whole number.";
+
+/**
+ * The one place the overall score is computed. The legend shown to users is built from the same
+ * numbers, so the displayed math cannot drift from the real score.
+ */
+export function computeScore(categories: CategoryScore[]): { score: number; legend: Legend } {
   const weightSum = categories.reduce((sum, category) => sum + category.score * categoryWeight(category.id), 0);
   const score = Math.round(weightSum / 100);
+  const rows: LegendRow[] = categories.map((category) => {
+    const weight = categoryWeight(category.id);
+    return {
+      id: category.id,
+      label: category.label,
+      weight,
+      score: category.score,
+      contribution: (category.score * weight) / 100,
+    };
+  });
+  return { score, legend: { rows, total: weightSum / 100, score, rule: LEGEND_RULE } };
+}
+
+export function scoreFacts(facts: PublicFacts, finalUrl: string): Pick<
+  AuditReport,
+  "score" | "grade" | "verdict" | "categories" | "legend" | "findings" | "projectPath" | "fixes"
+> {
+  const categories = buildCategories(facts);
+  const { score, legend } = computeScore(categories);
+  const projectPath = detectProjectPath(finalUrl);
   return {
     score,
     grade: letterGrade(score),
     verdict: buildVerdict(score, facts, finalUrl),
     categories,
-    fixes: buildFixes(facts, finalUrl),
+    legend,
+    findings: buildFindings(facts, projectPath),
+    projectPath,
+    fixes: buildFixes(facts, finalUrl, projectPath),
   };
+}
+
+const PROJECT_HOSTS = /\.(github|gitlab)\.io$/i;
+
+/** user.github.io/repo/ style sites: the page is not at the root of the host, and the root belongs to someone else. */
+export function detectProjectPath(finalUrl: string): ProjectPath | null {
+  let url: URL;
+  try {
+    url = new URL(finalUrl);
+  } catch {
+    return null;
+  }
+  if (!PROJECT_HOSTS.test(url.hostname)) return null;
+  const first = url.pathname.split("/").filter(Boolean)[0];
+  if (!first || /^index\.html?$/i.test(first)) return null;
+  const basePath = `/${first}/`;
+  return {
+    host: url.host,
+    basePath,
+    summary: `This site lives under ${basePath} on ${url.host}, not at the root of the domain.`,
+    rootOnly: ["robots.txt", "sitemap.xml at the domain root", "llms.txt at the domain root"],
+    alternatives: [
+      "A robots meta tag in the page head (index, follow) instead of robots.txt.",
+      `A <link rel="sitemap"> in the head pointing at ${basePath}sitemap.xml, and submit it in Search Console.`,
+      `An llms.txt inside ${basePath}, linked from the head, since crawlers look for the one at the root first.`,
+    ],
+  };
+}
+
+const FINDING_ORDER = [
+  "ai_blocked",
+  "thin_text",
+  "no_llms",
+  "jsonld_broken",
+  "no_jsonld",
+  "slow_server",
+  "no_title",
+  "no_viewport",
+  "no_description",
+  "js_shell_heavy",
+  "js_shell",
+  "heavy_page",
+  "no_sitemap",
+  "no_robots",
+  "no_share_card",
+  "tiny_text",
+  "small_buttons",
+  "no_call_link",
+] as const;
+
+const HEAVY_JS_BYTES = 300_000;
+
+/** Failing checks with the value that was actually fetched or seen. Ids match fetch-agent/plain.py. */
+export function buildFindings(facts: PublicFacts, projectPath: ProjectPath | null = null): Finding[] {
+  if (facts.fetchError) return [];
+  const root = projectPath ? " (domain root, a different site from this project)" : "";
+  const status = (value: number | null): string => (value === null ? "not checked" : String(value));
+  const out = new Map<string, Finding>();
+  const add = (id: (typeof FINDING_ORDER)[number], category: CategoryId, title: string, evidence: string): void => {
+    out.set(id, { id, category, title, evidence: clip(evidence, 200) });
+  };
+  const blocked = BOTS.filter((bot) => facts.bots[bot] === "blocked");
+  if (blocked.length) add("ai_blocked", "ai", "AI crawlers are blocked", `robots.txt disallows: ${blocked.join(", ")}${root}`);
+  if (facts.visibleTextChars < 120) {
+    const hero = (facts.h1 ? facts.h1 + " " : "") + facts.excerpt;
+    const heroText = clipPlain(hero, 80);
+    add(
+      "thin_text",
+      "ai",
+      "Little readable text in the HTML",
+      `${facts.visibleTextChars} chars of text in the HTML. Hero text: ${heroText ? `“${heroText}”` : "none found"}`,
+    );
+  }
+  if (facts.llmsStatus !== 200) add("no_llms", "ai", "No llms.txt", `llms.txt: ${status(facts.llmsStatus)}${root}`);
+  if (facts.jsonLdValid === 0) {
+    if (facts.jsonLdInvalid > 0) {
+      add("jsonld_broken", "structured", "JSON-LD does not parse", `${facts.jsonLdInvalid} JSON-LD block(s) failed to parse, 0 valid`);
+    } else {
+      add("no_jsonld", "structured", "No JSON-LD", "No <script type=\"application/ld+json\"> block found");
+    }
+  }
+  if ((facts.ttfbMs ?? 0) > 1000 || (facts.loadMs ?? 0) > 3000) {
+    add("slow_server", "speed", "Slow to respond", `TTFB ${facts.ttfbMs ?? "n/a"} ms, load ${facts.loadMs ?? "n/a"} ms (limits 1000 / 3000)`);
+  }
+  if (!facts.title) add("no_title", "metadata", "No title", "No <title> found");
+  if (!facts.viewport) add("no_viewport", "mobile", "No viewport tag", "No <meta name=\"viewport\"> found");
+  if (!facts.metaDescription) add("no_description", "metadata", "No meta description", "No <meta name=\"description\"> found");
+  if (facts.jsShell) {
+    const heavy = facts.jsBytes >= HEAVY_JS_BYTES;
+    add(
+      heavy ? "js_shell_heavy" : "js_shell",
+      "speed",
+      "JavaScript shell",
+      `${formatBytes(facts.htmlBytes)} of HTML, ${facts.bodyTextChars} chars of text${facts.emptyRoot ? ", empty app root" : ""}, ${
+        facts.jsSized ? `${formatBytes(facts.jsBytes)} of scripts sized (${facts.jsSized} of ${facts.jsScripts})` : "script size unknown"
+      }`,
+    );
+  }
+  if (facts.pageWeightBytes > 1_500_000 || facts.requestCount > 50) {
+    add("heavy_page", "speed", "Heavy page", `${formatBytes(facts.pageWeightBytes)} over ${facts.requestCount} requests (limits 1.5 MB / 50)`);
+  }
+  if (facts.sitemapStatus !== 200) add("no_sitemap", "discovery", "No sitemap", `sitemap.xml: ${status(facts.sitemapStatus)}${root}`);
+  if (facts.robotsStatus !== 200) add("no_robots", "discovery", "No robots.txt", `robots.txt: ${status(facts.robotsStatus)}${root}`);
+  if (!(facts.ogTitle && facts.ogDescription && facts.ogImage)) {
+    const yn = (value: string | null): string => (value ? "yes" : "no");
+    add(
+      "no_share_card",
+      "metadata",
+      "Incomplete share card",
+      `Open Graph: title ${yn(facts.ogTitle)}, description ${yn(facts.ogDescription)}, image ${yn(facts.ogImage)}`,
+    );
+  }
+  if (facts.tinyFontPx !== null) add("tiny_text", "mobile", "Tiny text", `Smallest font-size found: ${facts.tinyFontPx}px (under 12px)`);
+  if (!facts.hasTapTargetHint) add("small_buttons", "mobile", "No tap-target sizing", "No 44px min-height/min-width rule found");
+  if (!(facts.telLinks > 0)) add("no_call_link", "mobile", "No tap-to-call link", "No tel: links found");
+  return FINDING_ORDER.flatMap((id) => {
+    const finding = out.get(id);
+    return finding ? [finding] : [];
+  });
 }
 
 function buildCategories(facts: PublicFacts): CategoryScore[] {
@@ -352,7 +500,7 @@ function buildVerdict(score: number, facts: PublicFacts, finalUrl: string): stri
   return `${score}/100. ${host}: ${problems.slice(0, 3).join(", ")}.`;
 }
 
-function buildFixes(facts: PublicFacts, finalUrl: string): Fix[] {
+function buildFixes(facts: PublicFacts, finalUrl: string, projectPath: ProjectPath | null = null): Fix[] {
   const url = safeUrl(finalUrl);
   const origin = url.origin;
   const name = siteName(facts, url);
@@ -364,11 +512,14 @@ function buildFixes(facts: PublicFacts, finalUrl: string): Fix[] {
     160,
   );
   const candidates: Fix[] = [];
-  const head = headFix(facts, url, name, description);
+  const head = headFix(facts, url, name, description, projectPath);
   if (head) candidates.push(head);
-  candidates.push(jsonLdFix(facts, url, name, description));
-  candidates.push(robotsFix(facts, origin));
-  if (facts.llmsStatus !== 200) candidates.push(llmsFix(url, name, description, facts.excerpt, false));
+  candidates.push(jsonLdFix(facts, url, name, description, projectPath));
+  const blockedBots = BOTS.some((bot) => facts.bots[bot] === "blocked");
+  // On a project path the root robots.txt is not ours, so offer head tags instead (unless a bot is blocked: that needs the root owner).
+  if (projectPath && !blockedBots) candidates.push(projectHeadFix(projectPath, facts));
+  else candidates.push(robotsFix(facts, origin));
+  if (facts.llmsStatus !== 200) candidates.push(llmsFix(url, name, description, facts.excerpt, false, projectPath));
   if (!facts.fetchError && facts.visibleTextChars < 120) candidates.push(answerFix(name, facts));
   candidates.sort((a, b) => severity(b.id) - severity(a.id) || a.id.localeCompare(b.id));
   const picked: Fix[] = [];
@@ -383,7 +534,9 @@ function buildFixes(facts: PublicFacts, finalUrl: string): Fix[] {
   if (picked.length < 3 && !seen.has("llms")) {
     picked.push(llmsFix(url, name, description, facts.excerpt, facts.llmsStatus === 200));
   }
-  if (picked.length < 3 && !seen.has("robots")) picked.push(robotsFix(facts, origin));
+  if (picked.length < 3 && !seen.has("robots") && !seen.has("robots-meta")) {
+    picked.push(projectPath && !blockedBots ? projectHeadFix(projectPath, facts) : robotsFix(facts, origin));
+  }
   return picked.slice(0, 3);
 }
 
@@ -398,6 +551,7 @@ function severity(id: string): number {
     case "head":
       return 74;
     case "robots":
+    case "robots-meta":
       return 64;
     case "llms":
       return 57;
@@ -410,8 +564,9 @@ function severity(id: string): number {
   }
 }
 
-function headFix(facts: PublicFacts, url: URL, name: string, description: string): Fix | null {
+function headFix(facts: PublicFacts, url: URL, name: string, description: string, projectPath: ProjectPath | null = null): Fix | null {
   const lines: string[] = [];
+  const imageBase = projectPath ? projectPath.basePath : "/";
   if (!facts.title) lines.push(`<title>${esc(name)}</title>`);
   else lines.push(`<title>${esc(facts.title)}</title>`);
   if (!facts.metaDescription) lines.push(`<meta name="description" content="${escAttr(description)}">`);
@@ -422,7 +577,7 @@ function headFix(facts: PublicFacts, url: URL, name: string, description: string
     lines.push(`<meta property="og:type" content="website">`);
   }
   if (!facts.ogImage) {
-    lines.push(`<meta property="og:image" content="${escAttr(`${url.origin}/REPLACE-with-a-1200x630-image.png`)}">`);
+    lines.push(`<meta property="og:image" content="${escAttr(`${url.origin}${imageBase}REPLACE-with-a-1200x630-image.png`)}">`);
   }
   if (!facts.viewport) lines.push(`<meta name="viewport" content="width=device-width, initial-scale=1">`);
   const missing =
@@ -436,7 +591,7 @@ function headFix(facts: PublicFacts, url: URL, name: string, description: string
   };
 }
 
-function jsonLdFix(facts: PublicFacts, url: URL, name: string, description: string): Fix {
+function jsonLdFix(facts: PublicFacts, url: URL, name: string, description: string, projectPath: ProjectPath | null = null): Fix {
   const hasKnown = facts.jsonLdTypes.some((type) => KNOWN_TYPES.has(type));
   if (hasKnown && facts.jsonLdValid > 0) {
     return faqFix(name, description);
@@ -445,7 +600,7 @@ function jsonLdFix(facts: PublicFacts, url: URL, name: string, description: stri
     "@context": "https://schema.org",
     "@type": "WebSite",
     name,
-    url: url.origin + "/",
+    url: projectPath ? url.href : url.origin + "/",
     description,
   };
   return {
@@ -492,13 +647,40 @@ function robotsFix(facts: PublicFacts, origin: string): Fix {
   return { id, title, language: "robots", code: lines.join("\n") };
 }
 
-function llmsFix(url: URL, name: string, description: string, excerpt: string, exists: boolean): Fix {
+function projectHeadFix(project: ProjectPath, facts: PublicFacts): Fix {
+  const lines = [
+    "<!-- robots.txt, sitemap.xml and llms.txt at the domain root are not yours to place on a project path. -->",
+    `<!-- Put these in the <head> of every page under ${project.basePath} instead. -->`,
+    `<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">`,
+  ];
+  if (facts.sitemapStatus !== 200) lines.push(`<link rel="sitemap" type="application/xml" href="${project.basePath}sitemap.xml">`);
+  if (facts.llmsStatus !== 200) {
+    lines.push(`<link rel="alternate" type="text/markdown" title="llms.txt" href="${project.basePath}llms.txt">`);
+  }
+  return {
+    id: "robots-meta",
+    title: `Use head tags, since robots.txt can't live under ${project.basePath}`,
+    language: "html",
+    code: lines.join("\n"),
+  };
+}
+
+function llmsFix(
+  url: URL,
+  name: string,
+  description: string,
+  excerpt: string,
+  exists: boolean,
+  projectPath: ProjectPath | null = null,
+): Fix {
   const line = description || excerpt;
   return {
     id: "llms",
-    title: exists
-      ? "Refresh /llms.txt so the cite line matches this page"
-      : "Add /llms.txt so answer engines know what to cite",
+    title: projectPath
+      ? `Add llms.txt inside ${projectPath.basePath} and link it from the head`
+      : exists
+        ? "Refresh /llms.txt so the cite line matches this page"
+        : "Add /llms.txt so answer engines know what to cite",
     language: "txt",
     code: `# ${name}\n\n> ${description}\n\n## Pages\n\n- [${name}](${url.href}): ${line}\n`,
   };

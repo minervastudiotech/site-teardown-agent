@@ -248,6 +248,23 @@ pre {
 
 .notes { padding-left: 1.1rem; color: var(--muted); }
 
+.legend { margin: 1.5rem 0 0.5rem; }
+.legend h2, .project h2 { margin: 0 0 0.5rem; font-size: 1rem; font-weight: 600; letter-spacing: 0.02em; }
+.legend table { width: 100%; max-width: 34rem; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.legend caption { caption-side: bottom; padding-top: 0.5rem; color: var(--muted); font-size: 0.82rem; text-align: left; }
+.legend th, .legend td { padding: 0.35rem 0.5rem 0.35rem 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
+.legend th[scope="row"], .legend th:first-child { text-align: left; }
+.legend thead th { border-top: 0; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.legend tfoot th, .legend tfoot td { font-weight: 600; border-top: 1px solid var(--muted); }
+
+.project { margin: 1rem 0; padding: 0.9rem; border-left: 2px solid var(--accent); background: var(--raise); }
+.project p { margin: 0.3rem 0; }
+.project ul { margin: 0.3rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+
+.findings { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.findings li { display: grid; gap: 0.15rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.findings code { color: var(--muted); font-family: var(--mono); font-size: 0.82rem; overflow-wrap: anywhere; }
+
 footer { padding: 2rem 0 3rem; }
 
 footer .credit {

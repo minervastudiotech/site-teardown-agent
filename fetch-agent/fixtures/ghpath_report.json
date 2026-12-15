@@ -1,0 +1,230 @@
+{
+  "ok": true,
+  "partial": false,
+  "transport": "direct",
+  "requestedUrl": "https://rust-lang.github.io/mdBook/",
+  "finalUrl": "https://rust-lang.github.io/mdBook/",
+  "score": 62,
+  "grade": "D",
+  "verdict": "62/100. rust-lang.github.io: no valid JSON-LD, no llms.txt.",
+  "categories": [
+    {
+      "id": "speed",
+      "label": "Speed",
+      "score": 95,
+      "grade": "A",
+      "evidence": "TTFB 52 ms, load 52 ms, 24 KB sized of 22 assets, 23 requests."
+    },
+    {
+      "id": "metadata",
+      "label": "Metadata",
+      "score": 70,
+      "grade": "C",
+      "evidence": "title “Introduction - mdBook Documentation”; meta description present; no Open Graph tags."
+    },
+    {
+      "id": "structured",
+      "label": "Structured data",
+      "score": 0,
+      "grade": "F",
+      "evidence": "No JSON-LD blocks."
+    },
+    {
+      "id": "discovery",
+      "label": "Discovery",
+      "score": 22,
+      "grade": "F",
+      "evidence": "robots.txt 404; sitemap 404."
+    },
+    {
+      "id": "ai",
+      "label": "AI crawlability",
+      "score": 80,
+      "grade": "B",
+      "evidence": "GPTBot, ClaudeBot, PerplexityBot, and Google-Extended are allowed; llms.txt missing; 1540 chars of server-rendered text; h1 “mdBook Documentation”."
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "score": 87,
+      "grade": "B",
+      "evidence": "viewport sets device-width; no tel: links; no sub-12px font-size; no 44px tap-target hint."
+    }
+  ],
+  "fixes": [
+    {
+      "id": "jsonld",
+      "title": "Add WebSite JSON-LD this crawler can parse",
+      "language": "html",
+      "code": "<script type=\"application/ld+json\">\n{\n  \"@context\": \"https://schema.org\",\n  \"@type\": \"WebSite\",\n  \"name\": \"mdBook Documentation\",\n  \"url\": \"https://rust-lang.github.io/mdBook/\",\n  \"description\": \"Create book from markdown files. Like Gitbook but implemented in Rust\"\n}\n</script>"
+    },
+    {
+      "id": "head",
+      "title": "Paste the missing title, description, and social tags",
+      "language": "html",
+      "code": "<title>Introduction - mdBook Documentation</title>\n<meta property=\"og:title\" content=\"Introduction - mdBook Documentation\">\n<meta property=\"og:description\" content=\"Create book from markdown files. Like Gitbook but implemented in Rust\">\n<meta property=\"og:url\" content=\"https://rust-lang.github.io/mdBook/\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:image\" content=\"https://rust-lang.github.io/mdBook/REPLACE-with-a-1200x630-image.png\">"
+    },
+    {
+      "id": "robots-meta",
+      "title": "Use head tags, since robots.txt can't live under /mdBook/",
+      "language": "html",
+      "code": "<!-- robots.txt, sitemap.xml and llms.txt at the domain root are not yours to place on a project path. -->\n<!-- Put these in the <head> of every page under /mdBook/ instead. -->\n<meta name=\"robots\" content=\"index, follow, max-snippet:-1, max-image-preview:large\">\n<link rel=\"sitemap\" type=\"application/xml\" href=\"/mdBook/sitemap.xml\">\n<link rel=\"alternate\" type=\"text/markdown\" title=\"llms.txt\" href=\"/mdBook/llms.txt\">"
+    }
+  ],
+  "notes": [],
+  "durationMs": 205,
+  "model": "deterministic",
+  "budget_limited": false,
+  "facts": {
+    "ttfbMs": 52,
+    "loadMs": 52,
+    "htmlBytes": 24940,
+    "pageWeightBytes": 24940,
+    "requestCount": 23,
+    "assetsDiscovered": 22,
+    "assetsSized": 0,
+    "status": 200,
+    "title": "Introduction - mdBook Documentation",
+    "metaDescription": "Create book from markdown files. Like Gitbook but implemented in Rust",
+    "ogTitle": null,
+    "ogDescription": null,
+    "ogImage": null,
+    "jsonLdTypes": [],
+    "jsonLdValid": 0,
+    "jsonLdInvalid": 0,
+    "robotsStatus": 404,
+    "sitemapStatus": 404,
+    "llmsStatus": 404,
+    "bots": {
+      "GPTBot": "allowed",
+      "ClaudeBot": "allowed",
+      "PerplexityBot": "allowed",
+      "Google-Extended": "allowed"
+    },
+    "visibleTextChars": 1540,
+    "scriptChars": 3259,
+    "h1": "mdBook Documentation",
+    "excerpt": "mdBook is a command line tool to create books with Markdown. It is ideal for creating product or API documentation, tutorials, course materials or anything that requires a clean,",
+    "bodyTextChars": 1504,
+    "emptyRoot": false,
+    "scriptSrcCount": 13,
+    "jsBytes": 0,
+    "jsSized": 0,
+    "jsScripts": 13,
+    "jsShell": false,
+    "descriptionText": "Create book from markdown files. Like Gitbook but implemented in Rust",
+    "descriptionSource": "meta",
+    "viewport": "width=device-width, initial-scale=1",
+    "telLinks": 0,
+    "tinyFontPx": null,
+    "hasTapTargetHint": false
+  },
+  "legend": {
+    "rows": [
+      {
+        "id": "speed",
+        "label": "Speed",
+        "weight": 20,
+        "score": 95,
+        "contribution": 19
+      },
+      {
+        "id": "metadata",
+        "label": "Metadata",
+        "weight": 15,
+        "score": 70,
+        "contribution": 10.5
+      },
+      {
+        "id": "structured",
+        "label": "Structured data",
+        "weight": 15,
+        "score": 0,
+        "contribution": 0
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "weight": 15,
+        "score": 22,
+        "contribution": 3.3
+      },
+      {
+        "id": "ai",
+        "label": "AI crawlability",
+        "weight": 25,
+        "score": 80,
+        "contribution": 20
+      },
+      {
+        "id": "mobile",
+        "label": "Mobile",
+        "weight": 10,
+        "score": 87,
+        "contribution": 8.7
+      }
+    ],
+    "total": 61.5,
+    "score": 62,
+    "rule": "Overall score = the weighted average of the six category scores, rounded to a whole number."
+  },
+  "findings": [
+    {
+      "id": "no_llms",
+      "category": "ai",
+      "title": "No llms.txt",
+      "evidence": "llms.txt: 404 (domain root, a different site from this project)"
+    },
+    {
+      "id": "no_jsonld",
+      "category": "structured",
+      "title": "No JSON-LD",
+      "evidence": "No <script type=\"application/ld+json\"> block found"
+    },
+    {
+      "id": "no_sitemap",
+      "category": "discovery",
+      "title": "No sitemap",
+      "evidence": "sitemap.xml: 404 (domain root, a different site from this project)"
+    },
+    {
+      "id": "no_robots",
+      "category": "discovery",
+      "title": "No robots.txt",
+      "evidence": "robots.txt: 404 (domain root, a different site from this project)"
+    },
+    {
+      "id": "no_share_card",
+      "category": "metadata",
+      "title": "Incomplete share card",
+      "evidence": "Open Graph: title no, description no, image no"
+    },
+    {
+      "id": "small_buttons",
+      "category": "mobile",
+      "title": "No tap-target sizing",
+      "evidence": "No 44px min-height/min-width rule found"
+    },
+    {
+      "id": "no_call_link",
+      "category": "mobile",
+      "title": "No tap-to-call link",
+      "evidence": "No tel: links found"
+    }
+  ],
+  "projectPath": {
+    "host": "rust-lang.github.io",
+    "basePath": "/mdBook/",
+    "summary": "This site lives under /mdBook/ on rust-lang.github.io, not at the root of the domain.",
+    "rootOnly": [
+      "robots.txt",
+      "sitemap.xml at the domain root",
+      "llms.txt at the domain root"
+    ],
+    "alternatives": [
+      "A robots meta tag in the page head (index, follow) instead of robots.txt.",
+      "A <link rel=\"sitemap\"> in the head pointing at /mdBook/sitemap.xml, and submit it in Search Console.",
+      "An llms.txt inside /mdBook/, linked from the head, since crawlers look for the one at the root first."
+    ]
+  }
+}

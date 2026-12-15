@@ -136,6 +136,23 @@ FIX_ID_TO_CHECK = {
     "head": "no_description",
     "robots": "no_robots",
     "llms": "no_llms",
+    "robots-meta": "no_robots",
+}
+
+# A site under user.github.io/repo/ cannot place root files, so the advice changes (wording and scorecard note).
+PROJECT_ALTS: dict[str, tuple[str, str]] = {
+    "no_robots": (
+        "Your site sits in a sub-folder, so a robots file can't go here. Add a robots tag to your page header instead.",
+        "use a robots tag instead",
+    ),
+    "no_sitemap": (
+        "The domain's main sitemap isn't yours to place, so link a sitemap from your page header.",
+        "link a sitemap from header",
+    ),
+    "no_llms": (
+        "Add an llms.txt guide inside your folder and link it from your page header, so AI assistants can find it.",
+        "link an llms.txt guide",
+    ),
 }
 
 SHELL_SPEED_LABEL = "Shell speed"  # the engine labels this "Shell speed (before the app loads)"
@@ -216,7 +233,13 @@ def failing_checks(report: dict) -> list[Check]:
     return sorted(checks, key=lambda c: (-c.impact, c.id))
 
 
+def _is_project_path(report: dict) -> bool:
+    return isinstance(report.get("projectPath"), dict)
+
+
 def _sentence(check: Check, report: dict) -> str:
+    if _is_project_path(report) and check.id in PROJECT_ALTS:
+        return PROJECT_ALTS[check.id][0]
     if "{names}" not in check.sentence:
         return check.sentence
     bots = (report.get("facts") or {}).get("bots") or {}
@@ -254,13 +277,49 @@ def plain_verdict(report: dict) -> str:
     return verdict
 
 
-def scorecard_note(category: dict, ranked: list[Check]) -> str:
+def scorecard_note(category: dict, ranked: list[Check], project: bool = False) -> str:
     cid = str(category.get("id"))
     below_a = int(category.get("score") or 0) < 90
     for check in ranked:
         if check.category == cid and (below_a or check.impact >= MATERIAL_IMPACT):
+            if project and check.id in PROJECT_ALTS:
+                return PROJECT_ALTS[check.id][1]
             return check.note
     return CATEGORY_OK_NOTES.get(cid, "looks fine")
+
+
+def legend_line(report: dict) -> str | None:
+    """One line: the weights the engine really used. Returns None when the report carries no legend."""
+    rows = (report.get("legend") or {}).get("rows")
+    if not isinstance(rows, list) or not rows:
+        return None
+    parts = []
+    for row in rows:
+        weight = _num(row.get("weight"))
+        label = CATEGORY_LABELS.get(str(row.get("id")), str(row.get("label") or row.get("id")))
+        if weight is None:
+            return None
+        parts.append(f"{label} {weight:g}%")
+    return "*Score = " + " · ".join(parts) + "*"
+
+
+def _fmt(value: object) -> str:
+    number = _num(value) or 0.0
+    return f"{number:.2f}".rstrip("0").rstrip(".")
+
+
+def legend_details(report: dict) -> list[str]:
+    """Full score math: score x weight = points per category, then the rounded total."""
+    legend = report.get("legend") or {}
+    rows = legend.get("rows")
+    if not isinstance(rows, list) or not rows:
+        return []
+    lines = ["**How the score adds up**"]
+    for row in rows:
+        label = str(row.get("label") or row.get("id"))
+        lines.append(f"- {label}: {_fmt(row.get('score'))} × {_fmt(row.get('weight'))}% = {_fmt(row.get('contribution'))}")
+    lines.append(f"- Total {_fmt(legend.get('total'))} → rounded {_fmt(legend.get('score'))}")
+    return lines
 
 
 def render_summary(report: dict) -> str:
@@ -298,8 +357,11 @@ def render_summary(report: dict) -> str:
             continue
         label = SHELL_SPEED_LABEL if cid == "speed" and facts.get("jsShell") else CATEGORY_LABELS[cid]
         lines.append(
-            f"- {label}: **{category.get('grade', '')}** · {scorecard_note(category, ranked)}"
+            f"- {label}: **{category.get('grade', '')}** · {scorecard_note(category, ranked, _is_project_path(report))}"
         )
+    legend = legend_line(report)
+    if legend:
+        lines.extend(["", legend])
     lines.extend(
         [
             "",

@@ -118,5 +118,87 @@
     "telLinks": 0,
     "tinyFontPx": null,
     "hasTapTargetHint": true
-  }
+  },
+  "legend": {
+    "rows": [
+      {
+        "id": "speed",
+        "label": "Shell speed (before the app loads)",
+        "weight": 20,
+        "score": 75,
+        "contribution": 15
+      },
+      {
+        "id": "metadata",
+        "label": "Metadata",
+        "weight": 15,
+        "score": 100,
+        "contribution": 15
+      },
+      {
+        "id": "structured",
+        "label": "Structured data",
+        "weight": 15,
+        "score": 0,
+        "contribution": 0
+      },
+      {
+        "id": "discovery",
+        "label": "Discovery",
+        "weight": 15,
+        "score": 100,
+        "contribution": 15
+      },
+      {
+        "id": "ai",
+        "label": "AI crawlability",
+        "weight": 25,
+        "score": 64,
+        "contribution": 16
+      },
+      {
+        "id": "mobile",
+        "label": "Mobile",
+        "weight": 10,
+        "score": 93,
+        "contribution": 9.3
+      }
+    ],
+    "total": 70.3,
+    "score": 70,
+    "rule": "Overall score = the weighted average of the six category scores, rounded to a whole number."
+  },
+  "findings": [
+    {
+      "id": "thin_text",
+      "category": "ai",
+      "title": "Little readable text in the HTML",
+      "evidence": "113 chars of text in the HTML. Hero text: none found"
+    },
+    {
+      "id": "no_llms",
+      "category": "ai",
+      "title": "No llms.txt",
+      "evidence": "llms.txt: 404"
+    },
+    {
+      "id": "no_jsonld",
+      "category": "structured",
+      "title": "No JSON-LD",
+      "evidence": "No <script type=\"application/ld+json\"> block found"
+    },
+    {
+      "id": "js_shell_heavy",
+      "category": "speed",
+      "title": "JavaScript shell",
+      "evidence": "5.9 KB of HTML, 49 chars of text, empty app root, 1.3 MB of scripts sized (2 of 2)"
+    },
+    {
+      "id": "no_call_link",
+      "category": "mobile",
+      "title": "No tap-to-call link",
+      "evidence": "No tel: links found"
+    }
+  ],
+  "projectPath": null
 }
