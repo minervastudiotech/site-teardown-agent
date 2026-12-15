@@ -103,6 +103,15 @@ export function emptyFacts(error?: string): PublicFacts {
     telLinks: 0,
     tinyFontPx: null,
     hasTapTargetHint: false,
+    bodyTextChars: 0,
+    emptyRoot: false,
+    scriptSrcCount: 0,
+    jsBytes: 0,
+    jsSized: 0,
+    jsScripts: 0,
+    jsShell: false,
+    descriptionText: null,
+    descriptionSource: null,
     fetchError: error,
   };
 }
@@ -124,7 +133,7 @@ export function scoreFacts(facts: PublicFacts, finalUrl: string): Pick<
 }
 
 function buildCategories(facts: PublicFacts): CategoryScore[] {
-  const rows: Array<{ id: CategoryId; score: number; evidence: string }> = facts.fetchError
+  const rows: Array<{ id: CategoryId; score: number; evidence: string; label?: string }> = facts.fetchError
     ? [
         { id: "speed", score: 0, evidence: `No timing sample. ${clip(facts.fetchError)}` },
         { id: "metadata", score: 0, evidence: "Document did not load, so title and meta were not read." },
@@ -134,7 +143,7 @@ function buildCategories(facts: PublicFacts): CategoryScore[] {
         { id: "mobile", score: 0, evidence: "Viewport and tap hints were not checked." },
       ]
     : [
-        { id: "speed", score: speedScore(facts), evidence: speedEvidence(facts) },
+        speedRow(facts),
         { id: "metadata", score: metadataScore(facts), evidence: metadataEvidence(facts) },
         { id: "structured", score: structuredScore(facts), evidence: structuredEvidence(facts) },
         { id: "discovery", score: discoveryScore(facts), evidence: discoveryEvidence(facts) },
@@ -143,7 +152,7 @@ function buildCategories(facts: PublicFacts): CategoryScore[] {
       ];
   return rows.map((row) => ({
     id: row.id,
-    label: categoryLabel(row.id),
+    label: row.label ?? categoryLabel(row.id),
     score: row.score,
     grade: letterGrade(row.score),
     evidence: clip(row.evidence, 220),
@@ -175,6 +184,28 @@ function speedScore(facts: PublicFacts): number {
     [50, 48],
   ]);
   return Math.round((ttfb + load + weight + requests) / 4);
+}
+
+export const SHELL_SPEED_LABEL = "Shell speed (before the app loads)";
+const SHELL_CAP_LIGHT_JS = 85; // B at best, only when every script was sized and the total is small
+const SHELL_CAP_DEFAULT = 75; // C at best
+const LIGHT_JS_BYTES = 150_000;
+
+/** Speed of a thin JavaScript shell only measures the empty HTML, so it is labelled and capped. */
+function speedRow(facts: PublicFacts): { id: CategoryId; score: number; evidence: string; label?: string } {
+  const raw = speedScore(facts);
+  if (!facts.jsShell) return { id: "speed", score: raw, evidence: speedEvidence(facts) };
+  const lightJs =
+    facts.jsScripts > 0 && facts.jsSized === facts.jsScripts && facts.jsBytes <= LIGHT_JS_BYTES;
+  const cap = lightJs ? SHELL_CAP_LIGHT_JS : SHELL_CAP_DEFAULT;
+  const score = Math.min(raw, cap);
+  const ttfb = facts.ttfbMs === null ? "TTFB n/a" : `TTFB ${facts.ttfbMs} ms`;
+  const js =
+    facts.jsSized === 0
+      ? "app script size unknown"
+      : `${formatBytes(facts.jsBytes)} of scripts${facts.jsSized < facts.jsScripts ? ` (${facts.jsSized} of ${facts.jsScripts} sized)` : ""}`;
+  const evidence = `Shell only: ${ttfb}, ${formatBytes(facts.htmlBytes)} of HTML. The app loads after this (${js}). Speed cannot score above ${letterGrade(cap)} here: the app load is not measured.`;
+  return { id: "speed", score, evidence, label: SHELL_SPEED_LABEL };
 }
 
 function metadataScore(facts: PublicFacts): number {
@@ -309,7 +340,8 @@ function buildVerdict(score: number, facts: PublicFacts, finalUrl: string): stri
   const problems: string[] = [];
   if (!facts.metaDescription) problems.push("no meta description");
   if (facts.jsonLdValid === 0) problems.push("no valid JSON-LD");
-  if (facts.visibleTextChars < 80) problems.push("almost no server-rendered text");
+  if (facts.jsShell) problems.push("a JavaScript shell, so speed only covers the empty page");
+  else if (facts.visibleTextChars < 80) problems.push("almost no server-rendered text");
   if (BOTS.some((bot) => facts.bots[bot] === "blocked")) problems.push("an AI crawler is blocked");
   if (!facts.viewport) problems.push("no viewport meta");
   if (facts.llmsStatus !== 200) problems.push("no llms.txt");
@@ -325,7 +357,10 @@ function buildFixes(facts: PublicFacts, finalUrl: string): Fix[] {
   const origin = url.origin;
   const name = siteName(facts, url);
   const description = clipPlain(
-    facts.metaDescription || facts.excerpt || `${name}. Say what this page is and who it is for.`,
+    facts.descriptionText ||
+      facts.metaDescription ||
+      facts.excerpt ||
+      `[Describe what ${name} does and who it's for in one sentence]`,
     160,
   );
   const candidates: Fix[] = [];
@@ -458,7 +493,7 @@ function robotsFix(facts: PublicFacts, origin: string): Fix {
 }
 
 function llmsFix(url: URL, name: string, description: string, excerpt: string, exists: boolean): Fix {
-  const line = excerpt || description;
+  const line = description || excerpt;
   return {
     id: "llms",
     title: exists
@@ -472,8 +507,9 @@ function llmsFix(url: URL, name: string, description: string, excerpt: string, e
 function answerFix(name: string, facts: PublicFacts): Fix {
   const heading = facts.h1 || facts.title || name;
   const paragraph =
+    facts.descriptionText ||
     facts.excerpt ||
-    `${name} should state, in server-rendered HTML, what it is, who it is for, and the fact an answer engine should cite.`;
+    `[Describe what ${name} does and who it's for in one sentence]`;
   return {
     id: "answer",
     title: "Put the answer in server-rendered HTML",

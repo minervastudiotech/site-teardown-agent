@@ -144,5 +144,55 @@ class PlainReplyTests(unittest.TestCase):
         llm.assert_not_called()
 
 
+def load_shell() -> dict:
+    return json.loads((FIXTURES / "eidophora_shell_report.json").read_text())
+
+
+class ShellSpeedTests(unittest.TestCase):
+    """A JS shell (modelled on eidophora) must not read as a plain fast site."""
+
+    def test_scorecard_labels_the_shell_and_never_shows_a_plain_fast_note(self) -> None:
+        reply = teardown.format_report(load_shell(), latency_ms=0)
+        self.assertRegex(reply, r"- Shell speed: \*\*[BC]\*\* · fast shell, heavy app load")
+        self.assertNotIn("- Speed:", reply)
+        self.assertNotIn("fast and light", reply)
+        self.assertNotRegex(reply, JARGON)
+        lines = [line for line in reply.splitlines() if line.strip()]
+        self.assertLessEqual(len(lines), 15)
+        self.assertEqual(len(re.findall(r"^- ", reply, re.M)), 6)
+
+    def test_heavy_and_light_shell_checks(self) -> None:
+        report = load_shell()
+        self.assertIn("js_shell_heavy", [c.id for c in plain.failing_checks(report)])
+        light = copy.deepcopy(report)
+        light["facts"]["jsBytes"] = 90_000
+        ids = [c.id for c in plain.failing_checks(light)]
+        self.assertIn("js_shell", ids)
+        self.assertNotIn("js_shell_heavy", ids)
+        reply = teardown.format_report(light, latency_ms=0)
+        self.assertIn("fast shell, app loads later", reply)
+
+    def test_non_shell_sites_are_unchanged(self) -> None:
+        report = load_minerva()
+        ids = [c.id for c in plain.failing_checks(report)]
+        self.assertFalse({"js_shell", "js_shell_heavy"} & set(ids))
+        reply = teardown.format_report(report, latency_ms=0)
+        self.assertIn("- Speed: ", reply)
+        self.assertNotIn("Shell speed", reply)
+        details = teardown.format_details(report, latency_ms=0)
+        self.assertNotIn("JavaScript shell", details)
+
+    def test_details_explain_the_shell_and_keep_the_engine_label(self) -> None:
+        details = teardown.format_details(load_shell(), latency_ms=5)
+        self.assertIn("**Shell speed (before the app loads)**", details)
+        self.assertIn("Shell only:", details)
+        self.assertIn("JavaScript shell", details)
+
+    def test_copy_paste_fixes_carry_no_ui_text(self) -> None:
+        details = teardown.format_details(load_shell(), latency_ms=5)
+        self.assertNotIn("Opening studio", details)
+        self.assertNotRegex(details, r"Retry|Enable JavaScript|Open in a new tab")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

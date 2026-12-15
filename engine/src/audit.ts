@@ -1,3 +1,4 @@
+import { detectJsShell } from "./describe.ts";
 import { botsFromRobots, extractPage, parseRobots } from "./extract.ts";
 import { envFlag, readBudgetMs } from "./mode.ts";
 import {
@@ -5,6 +6,7 @@ import {
   fetchText,
   headContentLength,
   mapPool,
+  measureScriptBytes,
   resolveTarget,
   type TextFetch,
 } from "./net.ts";
@@ -61,18 +63,38 @@ export async function auditUrl(rawUrl: string, options: AuditOptions = {}): Prom
 
   let assetsSized = 0;
   let extraBytes = 0;
+  let jsBytes = 0;
+  let jsSized = 0;
+  let jsCapped = false;
+  // A thin page may be a JS shell, so its scripts are streamed and counted (HEAD has no length for compressed files).
+  const measureScripts = page.bodyTextChars < 200;
+  const scriptSet = new Set(page.scriptUrls);
   const left = deadline - Date.now();
   if (left > 700 && page.assetUrls.length > 0) {
-    const sample = page.assetUrls.slice(0, 8);
-    const sizes = await mapPool(sample, 4, (asset) =>
-      headContentLength(asset, deadline, allowPrivate, options.signal, cache),
-    );
-    for (const size of sizes) {
-      if (size !== null) {
-        assetsSized += 1;
-        extraBytes += size;
+    // Scripts first: JS weight is what decides whether a thin page is a shell or a real page.
+    const ordered = [
+      ...page.assetUrls.filter((asset) => scriptSet.has(asset)),
+      ...page.assetUrls.filter((asset) => !scriptSet.has(asset)),
+    ];
+    const sample = ordered.slice(0, 8);
+    const sizes = await mapPool(sample, 4, async (asset): Promise<number | null> => {
+      if (measureScripts && scriptSet.has(asset)) {
+        const probe = await measureScriptBytes(asset, deadline, allowPrivate, options.signal, cache);
+        if (probe?.capped) jsCapped = true;
+        return probe ? probe.bytes : null;
       }
-    }
+      return headContentLength(asset, deadline, allowPrivate, options.signal, cache);
+    });
+    sizes.forEach((size, index) => {
+      if (size === null) return;
+      assetsSized += 1;
+      extraBytes += size;
+      if (scriptSet.has(sample[index] ?? "")) {
+        jsSized += 1;
+        jsBytes += size;
+      }
+    });
+    if (jsCapped) notes.push("A script was larger than 2.5 MB; its size was counted up to that cap.");
   } else if (page.assetUrls.length > 0) {
     notes.push("Asset sizes were skipped because the time budget was nearly spent.");
   }
@@ -103,12 +125,22 @@ export async function auditUrl(rawUrl: string, options: AuditOptions = {}): Prom
     scriptChars: page.scriptChars,
     h1: page.h1,
     excerpt: page.excerpt,
+    bodyTextChars: page.bodyTextChars,
+    emptyRoot: page.emptyRoot,
+    scriptSrcCount: page.scriptSrcCount,
+    jsBytes,
+    jsSized,
+    jsScripts: page.scriptUrls.length,
+    jsShell: false,
+    descriptionText: page.descriptionText,
+    descriptionSource: page.descriptionSource,
     viewport: page.viewport,
     telLinks: page.telLinks,
     tinyFontPx: page.tinyFontPx,
     hasTapTargetHint: page.hasTapTargetHint,
   };
 
+  facts.jsShell = detectJsShell(facts);
   stage(options.onStage, "Scoring the page");
   const scored = scoreFacts(facts, finalUrl);
   const partial = notes.some((note) => note.includes("skipped") || note.includes("truncated"));

@@ -81,6 +81,16 @@ CHECKS: dict[str, Check] = {
             "no search summary",
         ),
         Check(
+            "js_shell_heavy", "speed", 66,
+            "Your page loads as an empty shell and the real site arrives later in heavy scripts, so slim down the app code and put the key content in the page itself.",
+            "fast shell, heavy app load",
+        ),
+        Check(
+            "js_shell", "speed", 58,
+            "Your page loads as an empty shell and fills in with scripts afterwards, so show the key content in the page itself.",
+            "fast shell, app loads later",
+        ),
+        Check(
             "heavy_page", "speed", 55,
             "Shrink your images and scripts so the page loads faster, especially on phones.",
             "page is heavy",
@@ -128,6 +138,8 @@ FIX_ID_TO_CHECK = {
     "llms": "no_llms",
 }
 
+SHELL_SPEED_LABEL = "Shell speed"  # the engine labels this "Shell speed (before the app loads)"
+HEAVY_JS_BYTES = 300_000
 CATEGORY_LABELS = {
     "speed": "Speed",
     "metadata": "Search listing",
@@ -174,6 +186,9 @@ def _failing_ids(facts: dict) -> list[str]:
         out.append("no_viewport")
     if not facts.get("metaDescription"):
         out.append("no_description")
+    if facts.get("jsShell"):
+        heavy = (_num(facts.get("jsBytes")) or 0) >= HEAVY_JS_BYTES
+        out.append("js_shell_heavy" if heavy else "js_shell")
     if (_num(facts.get("pageWeightBytes")) or 0) > 1_500_000 or (_num(facts.get("requestCount")) or 0) > 50:
         out.append("heavy_page")
     if facts.get("sitemapStatus") != 200:
@@ -281,8 +296,9 @@ def render_summary(report: dict) -> str:
         category = by_id.get(cid)
         if category is None:
             continue
+        label = SHELL_SPEED_LABEL if cid == "speed" and facts.get("jsShell") else CATEGORY_LABELS[cid]
         lines.append(
-            f"- {CATEGORY_LABELS[cid]}: **{category.get('grade', '')}** · {scorecard_note(category, ranked)}"
+            f"- {label}: **{category.get('grade', '')}** · {scorecard_note(category, ranked)}"
         )
     lines.extend(
         [

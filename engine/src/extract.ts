@@ -1,4 +1,6 @@
-import { BOTS, type BotAccess, type BotName } from "./types.ts";
+import { bodyText, firstRealParagraph, hasEmptyRoot, pickDescription, scriptUrls } from "./describe.ts";
+import { decodeEntities, tagAttrs } from "./html.ts";
+import { BOTS, type BotAccess, type BotName, type DescriptionSource } from "./types.ts";
 
 export interface RobotGroup {
   agents: string[];
@@ -24,6 +26,12 @@ export interface PageExtract {
   scriptChars: number;
   h1: string | null;
   excerpt: string;
+  bodyTextChars: number;
+  emptyRoot: boolean;
+  scriptSrcCount: number;
+  scriptUrls: string[];
+  descriptionText: string | null;
+  descriptionSource: DescriptionSource | null;
   viewport: string | null;
   telLinks: number;
   tinyFontPx: number | null;
@@ -101,6 +109,8 @@ export function extractPage(html: string, baseUrl: string): PageExtract {
   const visible = visibleText(html);
   const scriptChars = scriptLength(html);
   const fonts = fontSizes(html);
+  const description = pickDescription(html, metas, jsonLd.description);
+  const scripts = scriptUrls(html, baseUrl);
   return {
     title,
     metaDescription: metas.description,
@@ -113,7 +123,13 @@ export function extractPage(html: string, baseUrl: string): PageExtract {
     visibleTextChars: visible.length,
     scriptChars,
     h1,
-    excerpt: visible.slice(0, 180),
+    excerpt: firstRealParagraph(html) ?? "",
+    bodyTextChars: bodyText(html).length,
+    emptyRoot: hasEmptyRoot(html),
+    scriptSrcCount: scripts.count,
+    scriptUrls: scripts.urls,
+    descriptionText: description.text,
+    descriptionSource: description.source,
     viewport: metas.viewport,
     telLinks: countTel(html),
     tinyFontPx: fonts,
@@ -160,8 +176,9 @@ function readMetas(html: string): {
   return { description, ogTitle, ogDescription, ogImage, viewport };
 }
 
-function readJsonLd(html: string): { types: string[]; valid: number; invalid: number } {
+function readJsonLd(html: string): { types: string[]; valid: number; invalid: number; description: string | null } {
   const types: string[] = [];
+  let description: string | null = null;
   let valid = 0;
   let invalid = 0;
   const re = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
@@ -170,13 +187,33 @@ function readJsonLd(html: string): { types: string[]; valid: number; invalid: nu
     const raw = (match[1] || "").replace(/<!--|-->/g, "").trim();
     if (!raw) continue;
     try {
-      collectTypes(JSON.parse(raw) as unknown, types);
+      const parsed = JSON.parse(raw) as unknown;
+      collectTypes(parsed, types);
+      description = description ?? findDescription(parsed);
       valid += 1;
     } catch {
       invalid += 1;
     }
   }
-  return { types: [...new Set(types)].slice(0, 12), valid, invalid };
+  return { types: [...new Set(types)].slice(0, 12), valid, invalid, description };
+}
+
+function findDescription(node: unknown, depth = 0): string | null {
+  if (depth > 6 || !node || typeof node !== "object") return null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findDescription(item, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  const record = node as Record<string, unknown>;
+  const own = record["description"];
+  if (typeof own === "string") {
+    const text = own.replace(/\s+/g, " ").trim();
+    if (text.length >= 20) return text.slice(0, 400);
+  }
+  return findDescription(record["@graph"], depth + 1);
 }
 
 function collectTypes(node: unknown, out: string[]): void {
@@ -264,36 +301,4 @@ function assetUrls(html: string, baseUrl: string): string[] {
     }
   }
   return found;
-}
-
-function tagAttrs(tag: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  const re = /([^\s=/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
-  let match: RegExpExecArray | null;
-  while ((match = re.exec(tag))) {
-    const key = (match[1] || "").toLowerCase();
-    if (!key) continue;
-    attrs[key] = decodeEntities(match[2] ?? match[3] ?? match[4] ?? "");
-  }
-  return attrs;
-}
-
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => safeChar(Number.parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, num: string) => safeChar(Number.parseInt(num, 10)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;|&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&");
-}
-
-function safeChar(code: number): string {
-  if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return "";
-  try {
-    return String.fromCodePoint(code);
-  } catch {
-    return "";
-  }
 }

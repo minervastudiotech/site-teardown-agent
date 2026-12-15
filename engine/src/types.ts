@@ -5,6 +5,7 @@ export type BotAccess = "allowed" | "blocked" | "unknown";
 export type Grade = "A" | "B" | "C" | "D" | "F";
 export type CategoryId = "speed" | "metadata" | "structured" | "discovery" | "ai" | "mobile";
 export type FixLanguage = "html" | "robots" | "txt";
+export type DescriptionSource = "meta" | "og" | "jsonld" | "paragraph";
 export type Transport = "direct" | "luxor";
 
 export interface PublicFacts {
@@ -32,6 +33,20 @@ export interface PublicFacts {
   scriptChars: number;
   h1: string | null;
   excerpt: string;
+  /** Page text in characters with scripts, styles, noscript and svg stripped. */
+  bodyTextChars: number;
+  /** An empty #root / #__next / #app style mount point is in the HTML. */
+  emptyRoot: boolean;
+  scriptSrcCount: number;
+  /** Total bytes of the scripts we could size with a HEAD request (content-length). */
+  jsBytes: number;
+  jsSized: number;
+  jsScripts: number;
+  /** The HTML is a thin JavaScript shell: the real page only appears after the app loads. */
+  jsShell: boolean;
+  /** Description the copy-paste fixes reuse, and where it came from. Never UI text. */
+  descriptionText: string | null;
+  descriptionSource: DescriptionSource | null;
   viewport: string | null;
   telLinks: number;
   tinyFontPx: number | null;

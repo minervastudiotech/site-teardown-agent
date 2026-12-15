@@ -84,6 +84,15 @@ def format_details(report: dict, *, latency_ms: int) -> str:
         lines.append(
             f"**{label}** {category.get('grade', '')} ({category.get('score', 0)}) — {category.get('evidence', '')}"
         )
+    facts = report.get("facts") or {}
+    if facts.get("jsShell"):
+        lines.extend(
+            [
+                "",
+                "_Heads-up: this page is a JavaScript shell. The speed line above measures only the first HTML "
+                "the server sends, not the time until the app is usable._",
+            ]
+        )
     fixes = report.get("fixes") or []
     if fixes:
         lines.extend(["", "**3 copy-paste fixes**"])
