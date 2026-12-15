@@ -58,6 +58,32 @@ def format_report(report: dict, *, latency_ms: int = 0) -> str:
     return render_summary(report)
 
 
+QUOTED_FINDINGS = {"seen_title", "seen_description", "seen_h1"}
+_MD_SPECIALS = re.compile(r"([\\`*_\[\]|~])")
+
+
+def md_safe(text: str) -> str:
+    """Make page text inert in a markdown reply: no HTML tags, links, emphasis or code spans."""
+    text = re.sub(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]", " ", text)
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return _MD_SPECIALS.sub(r"\\\1", text)
+
+
+def _finding_evidence(finding: dict) -> str:
+    """Evidence line for the details reply. Quoted page text (title, description, H1) is escaped."""
+    evidence = str(finding.get("evidence") or "")
+    if finding.get("id") in QUOTED_FINDINGS:
+        return md_safe(evidence)
+    return evidence
+
+
+def _finding_line(finding: dict) -> str:
+    # Quoted rows already start with their label ('Title: "..." (N chars)'), so skip the duplicate title prefix.
+    if finding.get("id") in QUOTED_FINDINGS:
+        return _finding_evidence(finding)
+    return f"{finding.get('title') or finding.get('id')}: {_finding_evidence(finding)}"
+
+
 def format_details(report: dict, *, latency_ms: int) -> str:
     """Full technical breakdown, returned when the user replies "details"."""
     score = int(report.get("score") or 0)
@@ -90,7 +116,7 @@ def format_details(report: dict, *, latency_ms: int) -> str:
     findings = [f for f in report.get("findings") or [] if isinstance(f, dict) and f.get("evidence")]
     if findings:
         lines.extend(["", "**What we saw**"])
-        lines.extend(f"- {f.get('title') or f.get('id')}: {f.get('evidence')}" for f in findings)
+        lines.extend(f"- {_finding_line(f)}" for f in findings)
     project = report.get("projectPath")
     if isinstance(project, dict):
         lines.extend(["", f"**Project-path site** — {project.get('summary', '')}"])

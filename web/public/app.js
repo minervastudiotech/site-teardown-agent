@@ -24,8 +24,9 @@
   document.querySelectorAll("[data-url]").forEach((button) => {
     button.addEventListener("click", () => {
       if (!(input instanceof HTMLInputElement)) return;
+      if (input.disabled) return;
       input.value = button.getAttribute("data-url") || "";
-      input.focus();
+      void start(input.value.trim());
     });
   });
 
@@ -71,6 +72,8 @@
       window.clearInterval(timer);
       setBusy(false);
       progress.hidden = true;
+      // Two frames: layout has settled after the progress bar left the flow.
+      window.requestAnimationFrame(() => window.requestAnimationFrame(landOnReport));
     }
   }
 
@@ -110,9 +113,14 @@
       const verdict = el("p", (report && report.verdict) || "That URL was refused.");
       verdict.className = "verdict";
       results.append(heading, verdict);
-      focusResults();
+      heading.id = "report-heading";
+      heading.tabIndex = -1;
       return;
     }
+    const heading = el("h2", "Teardown result");
+    heading.id = "report-heading";
+    heading.tabIndex = -1;
+    results.append(heading);
     const line = el("div");
     line.className = "scoreline";
     const score = el("p", String(report.score ?? 0));
@@ -194,7 +202,6 @@
       for (const note of report.notes) list.append(el("li", note));
       results.append(list);
     }
-    focusResults();
   }
 
   function trim(n) {
@@ -239,12 +246,32 @@
 
   function renderError(message) {
     results.hidden = false;
-    results.replaceChildren(el("h2", "Audit stopped"), el("p", message));
-    focusResults();
+    const heading = el("h2", "Audit stopped");
+    heading.id = "report-heading";
+    heading.tabIndex = -1;
+    results.replaceChildren(heading, el("p", message));
   }
 
-  function focusResults() {
-    if (results instanceof HTMLElement) results.focus();
+  // Height of anything pinned to the top of the viewport, so the report heading is not hidden under it.
+  function stickyOffset() {
+    let offset = 0;
+    for (const node of document.querySelectorAll("header, nav, [role=banner]")) {
+      const position = getComputedStyle(node).position;
+      if (position === "fixed" || position === "sticky") offset = Math.max(offset, node.getBoundingClientRect().height);
+    }
+    return offset;
+  }
+
+  // Land on the verdict once the run is over. The old code focused the whole report from inside render(),
+  // before the progress bar was hidden: focus() scrolled the tall section to its middle and hiding the bar
+  // then shifted the layout again. This runs after both, once, and moves focus without letting it scroll.
+  function landOnReport() {
+    const heading = document.getElementById("report-heading");
+    if (!(heading instanceof HTMLElement) || results.hidden) return;
+    heading.focus({ preventScroll: true });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading.style.scrollMarginTop = stickyOffset() + 8 + "px";
+    heading.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
   }
 
   async function copy(code, title) {

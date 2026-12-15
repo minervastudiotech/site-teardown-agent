@@ -198,6 +198,9 @@ const FINDING_ORDER = [
   "no_title",
   "no_viewport",
   "no_description",
+  "seen_title",
+  "seen_description",
+  "seen_h1",
   "js_shell_heavy",
   "js_shell",
   "heavy_page",
@@ -211,14 +214,31 @@ const FINDING_ORDER = [
 
 const HEAVY_JS_BYTES = 300_000;
 
+export const QUOTE_MAX_CHARS = 160;
+const QUOTE_EVIDENCE_MAX = 400;
+const NONE_FOUND = { title: "Title: none found", description: "Meta description: none found", h1: "H1: none found" } as const;
+
+/**
+ * Quote page text as evidence: `Label: "text" (N chars)`. Control characters are dropped, whitespace is collapsed,
+ * the quote is cut at QUOTE_MAX_CHARS with an ellipsis, and inner double quotes are escaped. The text stays plain:
+ * every renderer (web UI via textContent, chat reply via markdown escaping) escapes it for its own medium.
+ */
+export function quoteSeen(label: string, raw: string): string {
+  const clean = raw.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return `${label}: none found`;
+  const chars = Array.from(clean);
+  const shown = chars.length > QUOTE_MAX_CHARS ? `${chars.slice(0, QUOTE_MAX_CHARS - 1).join("").trimEnd()}…` : clean;
+  return `${label}: "${shown.replace(/"/g, '\\"')}" (${chars.length} chars)`;
+}
+
 /** Failing checks with the value that was actually fetched or seen. Ids match fetch-agent/plain.py. */
 export function buildFindings(facts: PublicFacts, projectPath: ProjectPath | null = null): Finding[] {
   if (facts.fetchError) return [];
   const root = projectPath ? " (domain root, a different site from this project)" : "";
   const status = (value: number | null): string => (value === null ? "not checked" : String(value));
   const out = new Map<string, Finding>();
-  const add = (id: (typeof FINDING_ORDER)[number], category: CategoryId, title: string, evidence: string): void => {
-    out.set(id, { id, category, title, evidence: clip(evidence, 200) });
+  const add = (id: (typeof FINDING_ORDER)[number], category: CategoryId, title: string, evidence: string, max = 200): void => {
+    out.set(id, { id, category, title, evidence: clip(evidence, max) });
   };
   const blocked = BOTS.filter((bot) => facts.bots[bot] === "blocked");
   if (blocked.length) add("ai_blocked", "ai", "AI crawlers are blocked", `robots.txt disallows: ${blocked.join(", ")}${root}`);
@@ -243,9 +263,20 @@ export function buildFindings(facts: PublicFacts, projectPath: ProjectPath | nul
   if ((facts.ttfbMs ?? 0) > 1000 || (facts.loadMs ?? 0) > 3000) {
     add("slow_server", "speed", "Slow to respond", `TTFB ${facts.ttfbMs ?? "n/a"} ms, load ${facts.loadMs ?? "n/a"} ms (limits 1000 / 3000)`);
   }
-  if (!facts.title) add("no_title", "metadata", "No title", "No <title> found");
+  if (!facts.title) add("no_title", "metadata", "No title", `${NONE_FOUND.title} (No <title> found in the HTML)`);
   if (!facts.viewport) add("no_viewport", "mobile", "No viewport tag", "No <meta name=\"viewport\"> found");
-  if (!facts.metaDescription) add("no_description", "metadata", "No meta description", "No <meta name=\"description\"> found");
+  if (!facts.metaDescription) add(
+      "no_description",
+      "metadata",
+      "No meta description",
+      `${NONE_FOUND.description} (No <meta name="description"> found in the HTML)`,
+    );
+  // What was actually read, quoted so a reader can spot a false positive. Shown whether or not the check passes.
+  if (facts.title) add("seen_title", "metadata", "Title", quoteSeen("Title", facts.title), QUOTE_EVIDENCE_MAX);
+  if (facts.metaDescription) {
+    add("seen_description", "metadata", "Meta description", quoteSeen("Meta description", facts.metaDescription), QUOTE_EVIDENCE_MAX);
+  }
+  add("seen_h1", "ai", "H1", facts.h1 ? quoteSeen("H1", facts.h1) : NONE_FOUND.h1, QUOTE_EVIDENCE_MAX);
   if (facts.jsShell) {
     const heavy = facts.jsBytes >= HEAVY_JS_BYTES;
     add(
