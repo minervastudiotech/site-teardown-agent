@@ -196,6 +196,18 @@
         results.append(card);
       });
     }
+    const cardHref = window.ScoreCard ? window.ScoreCard.cardUrl(report, location.origin) : null;
+    if (cardHref) {
+      const share = el("p");
+      share.className = "share-card";
+      const a = document.createElement("a");
+      a.href = cardHref;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Share score card";
+      share.append(a, el("span", " · a one-page card you can send or print"));
+      results.append(share);
+    }
     if (report.notes && report.notes.length) {
       const list = document.createElement("ul");
       list.className = "notes";

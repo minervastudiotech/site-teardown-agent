@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A shareable website teardown score card.">
+  <title>Score Card · Site Teardown Agent</title>
+  <link rel="stylesheet" href="/card/card.css">
+</head>
+<body>
+  <main class="shell">
+    <nav class="topbar" aria-label="Page navigation">
+      <a class="brand" href="/" aria-label="Site Teardown Agent home"><span class="brand-mark" aria-hidden="true">ST</span><span>Site Teardown Agent</span></a>
+      <span class="muted" aria-hidden="true">Score Card</span>
+    </nav>
+
+    <section id="empty-state" class="empty-state" aria-labelledby="empty-title">
+      <p class="eyebrow">Shareable audit report</p>
+      <h1 id="empty-title">Your score card is waiting.</h1>
+      <p>Open a score card link from Site Teardown Agent, or preview the report with a small sample audit.</p>
+      <a id="sample-link" class="sample-link" href="#">View sample score card</a>
+      <p id="error-message" class="error-message" role="alert" hidden></p>
+    </section>
+
+    <article id="report" class="report" aria-labelledby="report-title" hidden>
+      <header class="report-header">
+        <p class="eyebrow">Website teardown · <span id="audit-date">Audit date</span></p>
+        <h1 id="report-title"></h1>
+        <p id="verdict" class="verdict"></p>
+        <div class="score-row">
+          <div id="score" class="score" aria-label="Overall score"></div>
+          <div id="grade" class="grade" aria-label="Overall grade"></div>
+          <p id="report-meta" class="meta"></p>
+        </div>
+      </header>
+
+      <section class="section" aria-labelledby="breakdown-title">
+        <div class="section-heading"><h2 id="breakdown-title">Weighted breakdown</h2><span id="total" class="total"></span></div>
+        <div class="table-wrap">
+          <table>
+            <caption class="muted sr-only">Audit categories, weights, scores, grades, and weighted points</caption>
+            <thead><tr><th scope="col">Category</th><th scope="col">Weight</th><th scope="col">Score</th><th scope="col">Grade</th><th scope="col">Points</th></tr></thead>
+            <tbody id="category-rows"></tbody>
+            <tfoot><tr><th scope="row" id="total-label">Total</th><td id="total-weight"></td><td></td><td></td><td class="points" id="total-points"></td></tr></tfoot>
+          </table>
+          <p id="weights-warning" class="weights-warning" role="note" hidden></p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="fixes-title">
+        <div class="section-heading"><h2 id="fixes-title">Top fixes</h2><span class="muted">Next best moves</span></div>
+        <ol id="fix-list" class="fixes"></ol>
+      </section>
+
+      <div class="actions">
+        <button id="copy-button" class="button primary" type="button">Copy link</button>
+        <button id="print-button" class="button" type="button">Print report</button>
+        <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+      </div>
+    </article>
+  </main>
+
+  <script src="/card/card.js" defer></script>
+</body>
+</html>
