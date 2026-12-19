@@ -27,6 +27,12 @@ The overall score is the weighted average of six category scores, rounded to a w
 
 `web/public/_headers` sends `Content-Security-Policy: frame-ancestors 'self' https://app.merryshipmas.com https://merryshipmas.com https://*.merryshipmas.com`. There is no `X-Frame-Options` because it cannot allowlist an origin. The page has no frame-busting script and does not use cookies, localStorage or sessionStorage, so it works inside a third-party iframe. The Railway service only returns JSON (`/health`), so it has nothing to preview.
 
+## Score card page built with Shelled AI
+
+After an audit, the web report shows a **Share score card** link to `/card/#d=<base64url JSON>`. The JSON holds the site, score, grade, verdict, the six categories with the weights from `report.legend`, the top 3 plain fixes (the same sentences as the chat reply) and `audited_at`. The card page reads the hash in the browser, so nothing is stored on a server.
+
+The page at `web/public/card/` was built by Shelled AI (project "Single Self-Contained Shareable Score Card", share snapshot https://app.shelled.ai/share/00805ee1-16b3-4469-bf08-56c6099d6de1). The unmodified Shelled files are in commit fd2c10b, with the prompt in `shelled/`. The next commit holds our edits: CSS and JS moved to separate files so the card can run under a strict `/card/*` Content-Security-Policy (the frame-ancestors allowlist is kept), grades mapped onto A-F, totals rounded the same way as the score legend (`55.25 → 55`), a warning when the weights do not add up to 100, and DOM rendering with `textContent`. See `PROOF.md`.
+
 ## Architecture
 
 ```mermaid

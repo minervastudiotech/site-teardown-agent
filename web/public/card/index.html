@@ -5,115 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A shareable website teardown score card.">
   <title>Score Card · Site Teardown Agent</title>
-  <style>
-    :root {
-      --bg: #0f1013;
-      --surface: #1a1c21;
-      --surface-raised: #20232a;
-      --border: #2a2d35;
-      --text: #e8eaf0;
-      --muted: #9a9eaa;
-      --accent: #f5a623;
-      --accent-soft: rgba(245, 166, 35, .14);
-      --danger: #ff8b8b;
-      color-scheme: dark;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    * { box-sizing: border-box; }
-    html { background: var(--bg); }
-    body {
-      margin: 0;
-      min-width: 320px;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 16px;
-      line-height: 1.5;
-    }
-    button, a { font: inherit; }
-    a { color: var(--accent); }
-    button { cursor: pointer; }
-    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-    .shell { width: min(100% - 2rem, 720px); margin: 0 auto; padding: 1rem 0 3rem; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0 2.25rem; }
-    .brand { display: inline-flex; align-items: center; gap: .65rem; color: var(--text); text-decoration: none; font-size: .8rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-    .brand-mark { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--accent); border-radius: .45rem; color: var(--accent); font-size: .75rem; }
-    .eyebrow { margin: 0 0 .45rem; color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-    .muted { color: var(--muted); }
-
-    .empty-state { padding: 4.5rem 1rem 5rem; text-align: center; }
-    .empty-state h1 { max-width: 22rem; margin: 0 auto .9rem; font-size: clamp(2rem, 7vw, 3.25rem); line-height: 1.05; letter-spacing: -.045em; }
-    .empty-state p { max-width: 32rem; margin: 0 auto 1.5rem; color: var(--muted); }
-    .sample-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 .95rem; border: 1px solid var(--accent); border-radius: .45rem; background: var(--accent-soft); color: var(--text); font-weight: 700; text-decoration: none; }
-    .sample-link:hover { background: rgba(245, 166, 35, .22); }
-    .error-message { margin: 1rem auto 0; color: var(--danger); font-size: .9rem; }
-
-    .report[hidden], .empty-state[hidden] { display: none; }
-    .report-header { padding-bottom: 1.75rem; border-bottom: 1px solid var(--border); }
-    .report-header h1 { max-width: 100%; margin: 0; overflow-wrap: anywhere; font-size: clamp(2.4rem, 10vw, 4.9rem); line-height: .98; letter-spacing: -.065em; }
-    .verdict { max-width: 44rem; margin: 1.2rem 0 0; color: var(--muted); font-size: 1.1rem; }
-    .score-row { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem; margin-top: 2rem; }
-    .score { font-size: clamp(4.75rem, 22vw, 9rem); font-weight: 750; line-height: .78; letter-spacing: -.1em; }
-    .score small { margin-left: .35rem; color: var(--muted); font-size: .22em; font-weight: 500; letter-spacing: 0; }
-    .grade { display: grid; place-items: center; width: 4.8rem; height: 4.8rem; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); font-size: 2.1rem; font-weight: 750; }
-    .meta { margin: 1.5rem 0 0; color: var(--muted); font-size: .85rem; }
-
-    .section { padding: 2rem 0; border-bottom: 1px solid var(--border); }
-    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-    .section h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
-    .total { color: var(--accent); font-size: .85rem; font-weight: 700; }
-    .table-wrap { overflow-x: auto; margin: 0 -1rem; padding: 0 1rem; }
-    table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .9rem; }
-    th { padding: .65rem .5rem; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .11em; text-align: left; text-transform: uppercase; }
-    td { padding: .85rem .5rem; border-top: 1px solid var(--border); vertical-align: top; }
-    th:first-child, td:first-child { padding-left: 0; }
-    th:last-child, td:last-child { padding-right: 0; text-align: right; }
-    .category-name { display: block; font-weight: 700; }
-    .category-note { display: block; max-width: 25rem; margin-top: .2rem; color: var(--muted); font-size: .8rem; }
-    .grade-pill { color: var(--accent); font-weight: 750; }
-    .points { font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-    .fixes { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; counter-reset: fixes; }
-    .fix { display: grid; grid-template-columns: 2rem 1fr; gap: .8rem; align-items: start; padding: 1rem; border: 1px solid var(--border); border-radius: .55rem; background: var(--surface); }
-    .fix::before { counter-increment: fixes; content: counter(fixes, decimal-leading-zero); color: var(--accent); font-size: .75rem; font-weight: 750; }
-    .fix-text { margin: 0; }
-    .actions { display: flex; flex-wrap: wrap; gap: .65rem; padding-top: 2rem; }
-    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--surface); color: var(--text); font-weight: 700; }
-    .button:hover { border-color: var(--muted); background: var(--surface-raised); }
-    .button.primary { border-color: var(--accent); background: var(--accent); color: #15120d; }
-    .button.primary:hover { background: #ffc15a; }
-    .button[disabled] { cursor: wait; opacity: .65; }
-    .copy-status { width: 100%; min-height: 1.4rem; color: var(--muted); font-size: .85rem; }
-
-    @media (min-width: 640px) {
-      .shell { width: min(100% - 3rem, 720px); padding-top: 1.5rem; }
-      .topbar { padding-bottom: 3.5rem; }
-      .empty-state { padding: 6rem 0 7rem; }
-      .score-row { grid-template-columns: auto 1fr auto; }
-      .score-row .meta { grid-column: 1 / -1; margin-top: .5rem; }
-      .score { font-size: 8rem; }
-    }
-
-    @media print {
-      :root { color-scheme: light; }
-      body { background: #fff; color: #111; }
-      .shell { width: 100%; max-width: none; padding: 0; }
-      .topbar, .actions, .empty-state { display: none !important; }
-      .report { display: block !important; }
-      .report-header, .section { border-color: #ddd; }
-      .muted, .category-note, .meta { color: #555; }
-      .grade { border-color: #111; color: #111; }
-      .total, .eyebrow, .grade-pill, .fix::before { color: #8a5700; }
-      .fix { background: #f7f7f7; border-color: #ddd; }
-      .button { display: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="/card/card.css">
 </head>
 <body>
   <main class="shell">
     <nav class="topbar" aria-label="Page navigation">
-      <a class="brand" href="" aria-label="Site Teardown Agent home"><span class="brand-mark" aria-hidden="true">ST</span><span>Site Teardown Agent</span></a>
+      <a class="brand" href="/" aria-label="Site Teardown Agent home"><span class="brand-mark" aria-hidden="true">ST</span><span>Site Teardown Agent</span></a>
       <span class="muted" aria-hidden="true">Score Card</span>
     </nav>
 
@@ -141,10 +38,12 @@
         <div class="section-heading"><h2 id="breakdown-title">Weighted breakdown</h2><span id="total" class="total"></span></div>
         <div class="table-wrap">
           <table>
-            <caption class="muted" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Audit categories, weights, scores, grades, and weighted points</caption>
+            <caption class="muted sr-only">Audit categories, weights, scores, grades, and weighted points</caption>
             <thead><tr><th scope="col">Category</th><th scope="col">Weight</th><th scope="col">Score</th><th scope="col">Grade</th><th scope="col">Points</th></tr></thead>
             <tbody id="category-rows"></tbody>
+            <tfoot><tr><th scope="row" id="total-label">Total</th><td id="total-weight"></td><td></td><td></td><td class="points" id="total-points"></td></tr></tfoot>
           </table>
+          <p id="weights-warning" class="weights-warning" role="note" hidden></p>
         </div>
       </section>
 
@@ -155,95 +54,12 @@
 
       <div class="actions">
         <button id="copy-button" class="button primary" type="button">Copy link</button>
-        <button class="button" type="button" onclick="window.print()">Print report</button>
+        <button id="print-button" class="button" type="button">Print report</button>
         <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
       </div>
     </article>
   </main>
 
-  <script>
-    (function () {
-      'use strict';
-      var sampleData = {
-        site: 'northstar.studio', score: 78, grade: 'B', verdict: 'A strong foundation with a few high-impact opportunities to sharpen conversion.',
-        categories: [
-          { name: 'Clarity', weight: 25, score: 84, grade: 'B', note: 'The value proposition lands quickly.' },
-          { name: 'Trust', weight: 20, score: 72, grade: 'B-', note: 'Proof is present but could arrive sooner.' },
-          { name: 'Experience', weight: 25, score: 81, grade: 'B', note: 'Navigation is calm and predictable.' },
-          { name: 'Conversion', weight: 30, score: 75, grade: 'B-', note: 'The primary action needs a clearer reason to act.' }
-        ],
-        fixes: ['Make the primary CTA more specific and outcome-led.', 'Bring one strong customer proof point above the fold.', 'Reduce competing actions in the first viewport.'],
-        audited_at: '2025-02-14'
-      };
-
-      var $ = function (id) { return document.getElementById(id); };
-      var sampleLink = $('sample-link');
-      var report = $('report');
-      var emptyState = $('empty-state');
-      var errorMessage = $('error-message');
-
-      function encode(data) {
-        var bytes = new TextEncoder().encode(JSON.stringify(data));
-        var binary = ''; for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      }
-
-      function decode(value) {
-        var base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-        while (base64.length % 4) base64 += '=';
-        var binary = atob(base64); var bytes = new Uint8Array(binary.length);
-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return JSON.parse(new TextDecoder().decode(bytes));
-      }
-
-      function valid(data) {
-        return data && typeof data.site === 'string' && data.site.trim() && Number.isFinite(Number(data.score)) && Number(data.score) >= 0 && Number(data.score) <= 100 && typeof data.grade === 'string' && typeof data.verdict === 'string' && Array.isArray(data.categories) && data.categories.length > 0 && data.categories.every(function (c) { return c && typeof c.name === 'string' && Number.isFinite(Number(c.weight)) && Number.isFinite(Number(c.score)); }) && Array.isArray(data.fixes);
-      }
-
-      function showMessage(message) {
-        report.hidden = true; emptyState.hidden = false; errorMessage.hidden = !message; errorMessage.textContent = message || '';
-      }
-
-      function render(data) {
-        emptyState.hidden = true; report.hidden = false;
-        $('report-title').textContent = data.site;
-        $('score').innerHTML = Number(data.score).toFixed(0) + '<small>/100</small>';
-        $('score').setAttribute('aria-label', 'Overall score ' + Number(data.score).toFixed(0) + ' out of 100');
-        $('grade').textContent = data.grade; $('grade').setAttribute('aria-label', 'Overall grade ' + data.grade);
-        $('verdict').textContent = data.verdict;
-        $('audit-date').textContent = data.audited_at ? 'Audited ' + data.audited_at : 'Audit complete';
-        $('report-meta').textContent = data.categories.length + ' categories reviewed';
-        var rows = $('category-rows'); rows.textContent = ''; var total = 0;
-        data.categories.forEach(function (category) {
-          var weight = Number(category.weight); var score = Number(category.score); var points = weight * score / 100; total += points;
-          var tr = document.createElement('tr');
-          tr.innerHTML = '<th scope="row"><span class="category-name"></span><span class="category-note"></span></th><td></td><td></td><td class="grade-pill"></td><td class="points"></td>';
-          tr.querySelector('.category-name').textContent = category.name;
-          tr.querySelector('.category-note').textContent = category.note || '';
-          tr.children[1].textContent = weight + '%'; tr.children[2].textContent = score.toFixed(0); tr.children[3].textContent = category.grade || '—'; tr.children[4].textContent = points.toFixed(1);
-          rows.appendChild(tr);
-        });
-        $('total').textContent = 'Total · ' + total.toFixed(1) + ' points';
-        var fixes = $('fix-list'); fixes.textContent = '';
-        data.fixes.slice(0, 3).forEach(function (fix) { var li = document.createElement('li'); li.className = 'fix'; var p = document.createElement('p'); p.className = 'fix-text'; p.textContent = fix; li.appendChild(p); fixes.appendChild(li); });
-      }
-
-      function load() {
-        var raw = location.hash.indexOf('#d=') === 0 ? location.hash.slice(3) : '';
-        if (!raw) { showMessage(''); return; }
-        try { var data = decode(raw); if (!valid(data)) throw new Error('The score card data is incomplete.'); render(data); }
-        catch (error) { showMessage('This score card link could not be read. Please request a fresh link from Site Teardown Agent.'); }
-      }
-
-      sampleLink.href = '#d=' + encode(sampleData);
-      $('copy-button').addEventListener('click', function () {
-        var button = this; var status = $('copy-status'); button.disabled = true;
-        function done(message) { status.textContent = message; button.disabled = false; setTimeout(function () { status.textContent = ''; }, 3500); }
-        if (!navigator.clipboard) { done('Copy is unavailable here. Copy the URL from your address bar.'); return; }
-        navigator.clipboard.writeText(location.href).then(function () { done('Link copied to clipboard.'); }).catch(function () { done('Copy was blocked. Copy the URL from your address bar.'); });
-      });
-      window.addEventListener('hashchange', load); load();
-    }());
-  </script>
+  <script src="/card/card.js" defer></script>
 </body>
 </html>

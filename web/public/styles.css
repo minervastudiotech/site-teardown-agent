@@ -324,3 +324,6 @@ footer .credit a:focus-visible { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) {
   .bar span { animation: none; width: 100%; }
 }
+
+.share-card { margin: 1.25rem 0 0; font-size: 0.95rem; }
+.share-card a { font-weight: 600; }

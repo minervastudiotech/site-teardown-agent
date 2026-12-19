@@ -3,3 +3,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'self' https://app.merryshipmas.com https://merryshipmas.com https://*.merryshipmas.com
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/card/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://app.merryshipmas.com https://merryshipmas.com https://*.merryshipmas.com
