@@ -327,3 +327,72 @@ footer .credit a:focus-visible { text-decoration: underline; }
 
 .share-card { margin: 1.25rem 0 0; font-size: 0.95rem; }
 .share-card a { font-weight: 600; }
+
+/* Festive touch (cosmetic only): pixel-art tree + light snowfall. No layout or behaviour changes. */
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.xmas-snow i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.xmas-snow .s1 { box-shadow: 49.0vw 56.1vh 0 rgba(244,239,230,0.30), 49.0vw calc(56.1vh + 100vh) 0 rgba(244,239,230,0.30), 24.4vw 44.3vh 0 rgba(244,239,230,0.45), 24.4vw calc(44.3vh + 100vh) 0 rgba(244,239,230,0.45), 7.9vw 87.9vh 0 rgba(244,239,230,0.49), 7.9vw calc(87.9vh + 100vh) 0 rgba(244,239,230,0.49), 41.1vw 28.4vh 0 rgba(244,239,230,0.56), 41.1vw calc(28.4vh + 100vh) 0 rgba(244,239,230,0.56), 65.7vw 7.7vh 0 rgba(244,239,230,0.45), 65.7vw calc(7.7vh + 100vh) 0 rgba(244,239,230,0.45), 23.5vw 67.2vh 0 rgba(244,239,230,0.31), 23.5vw calc(67.2vh + 100vh) 0 rgba(244,239,230,0.31), 56.0vw 48.7vh 0 rgba(244,239,230,0.32), 56.0vw calc(48.7vh + 100vh) 0 rgba(244,239,230,0.32), 5.0vw 93.9vh 0 rgba(244,239,230,0.64), 5.0vw calc(93.9vh + 100vh) 0 rgba(244,239,230,0.64), 12.1vw 44.4vh 0 rgba(244,239,230,0.63), 12.1vw calc(44.4vh + 100vh) 0 rgba(244,239,230,0.63), 18.9vw 41.9vh 0 rgba(244,239,230,0.47), 18.9vw calc(41.9vh + 100vh) 0 rgba(244,239,230,0.47), 67.2vw 28.1vh 0 rgba(244,239,230,0.32), 67.2vw calc(28.1vh + 100vh) 0 rgba(244,239,230,0.32), 98.6vw 44.6vh 0 rgba(244,239,230,0.34), 98.6vw calc(44.6vh + 100vh) 0 rgba(244,239,230,0.34), 54.7vw 33.0vh 0 rgba(244,239,230,0.31), 54.7vw calc(33.0vh + 100vh) 0 rgba(244,239,230,0.31), 77.3vw 35.2vh 0 rgba(244,239,230,0.39), 77.3vw calc(35.2vh + 100vh) 0 rgba(244,239,230,0.39), 8.0vw 92.6vh 0 rgba(244,239,230,0.35), 8.0vw calc(92.6vh + 100vh) 0 rgba(244,239,230,0.35), 88.4vw 47.1vh 0 rgba(244,239,230,0.34), 88.4vw calc(47.1vh + 100vh) 0 rgba(244,239,230,0.34), 60.3vw 40.2vh 0 rgba(244,239,230,0.55), 60.3vw calc(40.2vh + 100vh) 0 rgba(244,239,230,0.55), 65.3vw 13.6vh 0 rgba(244,239,230,0.34), 65.3vw calc(13.6vh + 100vh) 0 rgba(244,239,230,0.34), 45.0vw 9.0vh 0 rgba(244,239,230,0.27), 45.0vw calc(9.0vh + 100vh) 0 rgba(244,239,230,0.27), 41.2vw 68.1vh 0 rgba(244,239,230,0.51), 41.2vw calc(68.1vh + 100vh) 0 rgba(244,239,230,0.51), 95.5vw 32.5vh 0 rgba(244,239,230,0.43), 95.5vw calc(32.5vh + 100vh) 0 rgba(244,239,230,0.43), 49.6vw 43.9vh 0 rgba(244,239,230,0.59), 49.6vw calc(43.9vh + 100vh) 0 rgba(244,239,230,0.59); animation: xmas-fall 26s linear infinite; }
+.xmas-snow .s2 { width: 3px; height: 3px; box-shadow: 84.0vw 77.7vh 0 0.5px rgba(244,239,230,0.63), 84.0vw calc(77.7vh + 100vh) 0 0.5px rgba(244,239,230,0.63), 30.6vw 92.8vh 0 0.5px rgba(244,239,230,0.58), 30.6vw calc(92.8vh + 100vh) 0 0.5px rgba(244,239,230,0.58), 52.0vw 29.9vh 0 0.5px rgba(244,239,230,0.27), 52.0vw calc(29.9vh + 100vh) 0 0.5px rgba(244,239,230,0.27), 89.9vw 30.6vh 0 0.5px rgba(244,239,230,0.28), 89.9vw calc(30.6vh + 100vh) 0 0.5px rgba(244,239,230,0.28), 85.8vw 36.7vh 0 0.5px rgba(244,239,230,0.36), 85.8vw calc(36.7vh + 100vh) 0 0.5px rgba(244,239,230,0.36), 81.6vw 89.8vh 0 0.5px rgba(244,239,230,0.29), 81.6vw calc(89.8vh + 100vh) 0 0.5px rgba(244,239,230,0.29), 18.7vw 31.5vh 0 0.5px rgba(244,239,230,0.63), 18.7vw calc(31.5vh + 100vh) 0 0.5px rgba(244,239,230,0.63), 39.0vw 3.5vh 0 0.5px rgba(244,239,230,0.34), 39.0vw calc(3.5vh + 100vh) 0 0.5px rgba(244,239,230,0.34), 84.0vw 47.5vh 0 0.5px rgba(244,239,230,0.40), 84.0vw calc(47.5vh + 100vh) 0 0.5px rgba(244,239,230,0.40), 95.5vw 5.2vh 0 0.5px rgba(244,239,230,0.57), 95.5vw calc(5.2vh + 100vh) 0 0.5px rgba(244,239,230,0.57), 15.1vw 18.2vh 0 0.5px rgba(244,239,230,0.61), 15.1vw calc(18.2vh + 100vh) 0 0.5px rgba(244,239,230,0.61), 84.4vw 28.2vh 0 0.5px rgba(244,239,230,0.30), 84.4vw calc(28.2vh + 100vh) 0 0.5px rgba(244,239,230,0.30); animation: xmas-fall 38s linear infinite; }
+@keyframes xmas-fall {
+  from { transform: translate3d(0, -100vh, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+.xmas-tree {
+  pointer-events: none;
+  user-select: none;
+  line-height: 0;
+}
+.xmas-tree svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+/* In flow, after the footer: always below all content, so it can never overlap anything. */
+.xmas-tree-flow {
+  width: 45px;
+  margin: -1.25rem 1rem 1.5rem auto;
+}
+/* Wide screens: fixed in the empty right margin beside the centred content column. */
+.xmas-tree-side { display: none; }
+
+/* Keep page content above the snow without changing layout. */
+.top, main, footer { position: relative; z-index: 1; }
+
+@media (min-width: 1280px) {
+  .xmas-tree-flow { display: none; }
+  .xmas-tree-side {
+    display: block;
+    position: fixed;
+    right: max(8px, calc((100vw - 68rem) / 4 - 36px));
+    bottom: 20px;
+    width: 72px;
+    z-index: 1;
+  }
+}
+@media (min-width: 1440px) {
+  .xmas-tree-side { width: 90px; right: max(12px, calc((100vw - 68rem) / 4 - 45px)); }
+}
+@media (max-width: 319px) {
+  .xmas-tree-flow { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none; }
+  .xmas-snow i { animation: none; }
+}
